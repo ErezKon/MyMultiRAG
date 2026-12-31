@@ -1,0 +1,16 @@
+.placeholder {
+    margin: auto;
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--mat-sys-on-surface-variant);
+}
+mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: var(--mat-sys-primary);
+}
+h1 {
+    font: var(--mat-sys-headline-small);
+    color: var(--mat-sys-on-surface);
+}

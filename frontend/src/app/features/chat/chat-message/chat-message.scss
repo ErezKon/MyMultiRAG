@@ -1,0 +1,111 @@
+:host {
+    display: flex;
+    flex-direction: column;
+}
+
+:host(.user) {
+    align-items: flex-end;
+}
+
+.bubble {
+    max-width: min(80%, 680px);
+    padding: 10px 14px;
+    border-radius: 18px;
+    border-end-end-radius: 4px;
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.answer {
+    min-width: 0;
+}
+
+.working,
+.marker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-block-start: 6px;
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+
+    mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+    }
+}
+
+.marker.error {
+    color: var(--mat-sys-error);
+}
+
+.sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block-start: 10px;
+}
+
+.source {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 3px 10px 3px 4px;
+    padding-inline: 4px 10px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 16px;
+    color: var(--mat-sys-on-surface);
+    text-decoration: none;
+    font: var(--mat-sys-label-medium);
+    transition: background-color 0.3s;
+
+    &:hover,
+    &:focus-visible,
+    &.flash {
+        background: var(--mat-sys-secondary-container);
+    }
+
+    .n {
+        display: grid;
+        place-items: center;
+        min-width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: var(--mat-sys-primary-container);
+        color: var(--mat-sys-on-primary-container);
+    }
+
+    .name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 240px;
+    }
+
+    .label {
+        color: var(--mat-sys-on-surface-variant);
+    }
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-block-start: 2px;
+    margin-inline-start: -8px;
+    color: var(--mat-sys-on-surface-variant);
+
+    .copy mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+    }
+}
+
+.model {
+    font: var(--mat-sys-label-small);
+}

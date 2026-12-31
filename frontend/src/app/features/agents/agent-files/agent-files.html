@@ -1,0 +1,63 @@
+<div
+    class="dropzone"
+    [class.over]="dragOver()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+>
+    <mat-icon class="drop-icon" aria-hidden="true">cloud_upload</mat-icon>
+    <p>Drag and drop files here, or</p>
+    <div class="buttons">
+        <button mat-stroked-button type="button" [disabled]="!!upload()" (click)="picker.click()">
+            <mat-icon>attach_file</mat-icon>Choose files
+        </button>
+        @if (config().driveEnabled) {
+            <button mat-stroked-button type="button" [disabled]="importing()" (click)="importFromDrive()">
+                @if (importing()) {
+                    <mat-spinner diameter="18" />
+                } @else {
+                    <mat-icon>add_to_drive</mat-icon>
+                }
+                Google Drive
+            </button>
+        }
+    </div>
+    <p class="hint">
+        {{ config().acceptedExtensions.join(' ') }} · up to {{ config().maxUploadMb }} MB per file
+    </p>
+    <input #picker type="file" multiple hidden [accept]="accept()" (change)="onPicked(picker)" />
+</div>
+
+@if (upload(); as up) {
+    <div class="progress" role="status">
+        <span>Uploading {{ up.count }} file{{ up.count === 1 ? '' : 's' }}… {{ up.percent }}%</span>
+        <mat-progress-bar mode="determinate" [value]="up.percent" />
+    </div>
+}
+
+@if (issues(); as list) {
+    <div class="issues" role="alert">
+        <div class="issues-head">
+            <mat-icon aria-hidden="true">warning</mat-icon>
+            <strong>{{ list.title }}</strong>
+            <button mat-icon-button aria-label="Dismiss" (click)="issues.set(null)"><mat-icon>close</mat-icon></button>
+        </div>
+        <ul>
+            @for (item of list.items; track $index) {
+                <li><span dir="auto" class="issue-name">{{ item.name }}</span>: {{ item.reason }}</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (agent().files.length > 0) {
+    <app-agent-files-table
+        [files]="agent().files"
+        [downloadUrl]="downloadUrl"
+        [busyIds]="busyIds()"
+        (reindex)="reindex($event)"
+        (remove)="remove($event)"
+    />
+} @else {
+    <p class="empty">No files yet. Add documents for this agent to answer from.</p>
+}

@@ -1,0 +1,70 @@
+@use '@angular/material' as mat;
+
+// Fonts are self-hosted (no external CDN, A7): Heebo (Hebrew + Latin) and the Material Icons
+// ligature font are listed before this file in angular.json "styles".
+
+$primary: mat.$azure-palette;
+$tertiary: mat.$violet-palette;
+
+// M3 theme: explicit light tokens, overridden with dark ones when the OS prefers dark
+// (prefers-color-scheme). Explicit values instead of the default light-dark() pairs keep the
+// colours working on browsers older than Chrome 123 / Safari 17.5 as well.
+html {
+    color-scheme: light;
+    @include mat.theme(
+        (
+            color: (
+                primary: $primary,
+                tertiary: $tertiary,
+                theme-type: light,
+            ),
+            typography: (
+                plain-family: ('Heebo', system-ui, sans-serif),
+                brand-family: ('Heebo', system-ui, sans-serif),
+            ),
+            density: 0,
+        )
+    );
+}
+
+@media (prefers-color-scheme: dark) {
+    html {
+        color-scheme: dark;
+        @include mat.theme(
+            (
+                color: (
+                    primary: $primary,
+                    tertiary: $tertiary,
+                    theme-type: dark,
+                ),
+            )
+        );
+    }
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--mat-sys-surface);
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-body-large);
+    font-family: 'Heebo', system-ui, sans-serif;
+}
+
+// Routed pages fill the shell content area.
+.page {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.app-snack-error {
+    --mat-snack-bar-container-color: var(--mat-sys-error-container);
+    --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error-container);
+    --mat-snack-bar-button-color: var(--mat-sys-on-error-container);
+}

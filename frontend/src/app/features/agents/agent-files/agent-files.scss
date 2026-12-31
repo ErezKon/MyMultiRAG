@@ -1,0 +1,89 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 24px 16px;
+    border: 2px dashed var(--mat-sys-outline-variant);
+    border-radius: 12px;
+    text-align: center;
+    transition: background-color 120ms, border-color 120ms;
+
+    &.over {
+        border-color: var(--mat-sys-primary);
+        background: var(--mat-sys-primary-container);
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.drop-icon {
+    font-size: 36px;
+    width: 36px;
+    height: 36px;
+    color: var(--mat-sys-primary);
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+
+    mat-spinner {
+        display: inline-block;
+        margin-inline-end: 8px;
+    }
+}
+
+.hint {
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.progress {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font: var(--mat-sys-body-medium);
+}
+
+.issues {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+
+    ul {
+        margin: 0;
+        padding-inline-start: 24px;
+        font: var(--mat-sys-body-medium);
+    }
+}
+
+.issues-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    strong {
+        flex: 1 1 auto;
+    }
+}
+
+.issue-name {
+    font-weight: 500;
+}
+
+.empty {
+    color: var(--mat-sys-on-surface-variant);
+    margin: 0;
+}

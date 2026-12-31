@@ -1,0 +1,27 @@
+:host {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 16px;
+    border-block-end: 1px solid var(--mat-sys-outline-variant);
+}
+
+.agent,
+.model {
+    flex: 1 1 130px;
+    min-width: 0;
+    max-width: 260px;
+}
+
+.count {
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.no-provider {
+    color: var(--mat-sys-error);
+}
+
+.spacer {
+    flex: 1 1 auto;
+}

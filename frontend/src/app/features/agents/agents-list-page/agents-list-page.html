@@ -1,0 +1,67 @@
+<div class="container">
+    <header class="header">
+        <h1>Agents</h1>
+        @if (agents().length > 0) {
+            <a mat-flat-button routerLink="/agents/new"><mat-icon>add</mat-icon>New agent</a>
+        }
+    </header>
+
+    @switch (state()) {
+        @case ('loading') {
+            <div class="center"><mat-spinner diameter="40" /></div>
+        }
+        @case ('error') {
+            <app-placeholder icon="cloud_off" title="Could not load agents" text="Check the connection and try again.">
+                <button mat-stroked-button (click)="load()">Retry</button>
+            </app-placeholder>
+        }
+        @default {
+            @if (agents().length === 0) {
+                <app-placeholder
+                    icon="smart_toy"
+                    title="No agents yet"
+                    text="An agent has its own instructions and its own documents. Create one to start chatting."
+                >
+                    <a mat-flat-button routerLink="/agents/new"><mat-icon>add</mat-icon>Create your first agent</a>
+                </app-placeholder>
+            } @else {
+                <div class="grid">
+                    @for (agent of agents(); track agent._id) {
+                        <mat-card appearance="outlined" class="card">
+                            <mat-card-header>
+                                <mat-icon mat-card-avatar class="avatar" aria-hidden="true">smart_toy</mat-icon>
+                                <mat-card-title dir="auto">{{ agent.name }}</mat-card-title>
+                                <mat-card-subtitle>
+                                    {{ agent.files.length }} file{{ agent.files.length === 1 ? '' : 's' }}
+                                </mat-card-subtitle>
+                            </mat-card-header>
+                            <mat-card-content>
+                                <p class="description" dir="auto">{{ agent.description || 'No description' }}</p>
+                                <p class="status">
+                                    @if (busy(agent)) {
+                                        <mat-spinner diameter="14" aria-hidden="true" />
+                                    }
+                                    {{ summary(agent.files) }}
+                                </p>
+                            </mat-card-content>
+                            <mat-card-actions align="end">
+                                <a mat-button [routerLink]="['/chat']" [queryParams]="{ agentId: agent._id }">
+                                    <mat-icon>chat</mat-icon>Chat
+                                </a>
+                                <a mat-button [routerLink]="['/agents', agent._id]"><mat-icon>edit</mat-icon>Edit</a>
+                                <button
+                                    mat-button
+                                    class="danger"
+                                    [disabled]="deleting() === agent._id"
+                                    (click)="remove(agent)"
+                                >
+                                    <mat-icon>delete</mat-icon>Delete
+                                </button>
+                            </mat-card-actions>
+                        </mat-card>
+                    }
+                </div>
+            }
+        }
+    }
+</div>

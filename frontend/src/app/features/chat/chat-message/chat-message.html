@@ -1,0 +1,66 @@
+@let m = message();
+@if (m.role === 'user') {
+    <div class="bubble" dir="auto">{{ m.content }}</div>
+} @else {
+    <div class="answer">
+        @if (m.content) {
+            <app-markdown class="content" [content]="m.content" [citations]="citations()" (click)="onContentClick($event)" />
+        }
+        @if (streaming()) {
+            <div class="working" role="status" aria-live="polite">
+                <mat-spinner diameter="16" />
+                <span dir="auto">{{ toolStatus() || (m.content ? '' : 'Thinking…') }}</span>
+            </div>
+        }
+
+        @if (m.status === 'partial') {
+            <div class="marker partial">
+                <mat-icon aria-hidden="true">stop_circle</mat-icon>
+                Stopped — this answer is incomplete.
+            </div>
+        }
+        @if (m.status === 'error') {
+            <div class="marker error" role="alert">
+                <mat-icon aria-hidden="true">error_outline</mat-icon>
+                <span dir="auto">{{ m.error || 'The answer could not be generated.' }}</span>
+                @if (m.retryText) {
+                    <button mat-button type="button" class="retry" (click)="retry.emit(m.key)">
+                        <mat-icon>refresh</mat-icon>
+                        Retry
+                    </button>
+                }
+            </div>
+        }
+
+        @if (m.sources.length) {
+            <div class="sources" aria-label="Sources">
+                @for (s of m.sources; track s.n) {
+                    <a
+                        class="source"
+                        [attr.data-source]="s.n"
+                        [attr.href]="sourceUrl(s)"
+                        target="_blank"
+                        rel="noopener"
+                        [matTooltip]="s.snippet"
+                        matTooltipClass="source-tooltip"
+                    >
+                        <span class="n">{{ s.n }}</span>
+                        <span class="name" dir="auto">{{ s.fileName }}</span>
+                        <span class="label" dir="auto">{{ s.label }}</span>
+                    </a>
+                }
+            </div>
+        }
+
+        @if (m.content && !streaming()) {
+            <div class="actions">
+                <button mat-icon-button type="button" class="copy" aria-label="Copy message" matTooltip="Copy" (click)="copy()">
+                    <mat-icon>content_copy</mat-icon>
+                </button>
+                @if (m.model) {
+                    <span class="model">{{ m.model }}</span>
+                }
+            </div>
+        }
+    </div>
+}

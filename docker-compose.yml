@@ -1,0 +1,79 @@
+# MyMultiRAG — see README.md / Plans/00-MASTER.md (A1) for the architecture.
+# Compose binary on this server is the standalone `docker-compose`.
+name: rag
+
+# Log rotation for every service (docker's json-file driver keeps logs forever by default).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  rag-mongo:
+    image: mongo:8
+    container_name: rag-mongo
+    restart: unless-stopped
+    logging: *logging
+    # Run as the host user so ./db/data stays owned by uid 1000 (no root-owned bind mount).
+    user: "1000:1000"
+    # Personal scale: cap the WiredTiger cache (default would be ~50% of host RAM).
+    command: ["--wiredTigerCacheSizeGB", "1"]
+    env_file: ./backend/.env
+    volumes:
+      - ./db/data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - rag_internal
+
+  rag-backend:
+    build: ./backend
+    container_name: rag-backend
+    restart: unless-stopped
+    logging: *logging
+    env_file: ./backend/.env
+    volumes:
+      - ./backend/data:/app/data
+    depends_on:
+      rag-mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - rag_internal
+
+  rag-frontend:
+    build: ./frontend
+    container_name: rag-frontend
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      rag-backend:
+        condition: service_healthy
+    ports:
+      # Local debugging only; public traffic arrives from Caddy over the `proxy` network.
+      - "127.0.0.1:${RAG_HTTP_PORT:-5240}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - rag_internal
+      - proxy
+
+networks:
+  rag_internal:
+    driver: bridge
+  proxy:
+    external: true

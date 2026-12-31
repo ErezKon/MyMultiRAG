@@ -1,0 +1,74 @@
+<div class="top">
+    <mat-form-field class="search" subscriptSizing="dynamic">
+        <mat-icon matPrefix>search</mat-icon>
+        <input
+            matInput
+            type="search"
+            dir="auto"
+            placeholder="Search conversations"
+            aria-label="Search conversations"
+            autocomplete="off"
+            [value]="term()"
+            (input)="onSearch($any($event.target).value)"
+        />
+        @if (term()) {
+            <button matSuffix mat-icon-button type="button" aria-label="Clear search" (click)="clearSearch()">
+                <mat-icon>close</mat-icon>
+            </button>
+        }
+    </mat-form-field>
+    <mat-checkbox
+        class="only-agent"
+        [checked]="store.onlyAgent()"
+        [disabled]="!store.agentId()"
+        (change)="store.setOnlyAgent($event.checked)"
+    >
+        Only this agent
+    </mat-checkbox>
+</div>
+
+@if (store.loading()) {
+    <mat-progress-bar mode="indeterminate" class="progress" />
+}
+
+<nav class="list" aria-label="Conversation history">
+    @if (store.failed()) {
+        <div class="empty">
+            Could not load the history.
+            <button mat-button type="button" (click)="store.refresh()">Retry</button>
+        </div>
+    } @else if (!groups().length && !store.loading()) {
+        <div class="empty">{{ store.searching() ? 'No conversation matches.' : 'No conversations yet.' }}</div>
+    }
+
+    @for (group of groups(); track group.label) {
+        <h3 class="group">{{ group.label }}</h3>
+        @for (item of group.items; track item._id) {
+            <div class="row" [class.active]="item._id === activeId()">
+                <a class="link" [routerLink]="['/chat', item._id]" (click)="opened.emit()" [attr.aria-current]="item._id === activeId() ? 'page' : null">
+                    <span class="title" dir="auto">{{ item.title }}</span>
+                    <span class="meta">
+                        <span class="agent" dir="auto">{{ item.agentName }}</span>
+                        · {{ when(item) }}
+                    </span>
+                    @if (store.searching() && item.snippet) {
+                        <span class="snippet" dir="auto">{{ item.snippet }}</span>
+                    }
+                </a>
+                <button mat-icon-button type="button" class="menu" [matMenuTriggerFor]="rowMenu" aria-label="Conversation actions">
+                    <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #rowMenu="matMenu" xPosition="before">
+                    <button mat-menu-item type="button" (click)="rename(item)">
+                        <mat-icon>edit</mat-icon>
+                        <span>Rename</span>
+                    </button>
+                    <button mat-menu-item type="button" (click)="remove(item)">
+                        <mat-icon>delete</mat-icon>
+                        <span>Delete</span>
+                    </button>
+                </mat-menu>
+            </div>
+        }
+    }
+</nav>

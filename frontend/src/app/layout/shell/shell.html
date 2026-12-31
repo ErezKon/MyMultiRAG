@@ -1,0 +1,82 @@
+<mat-toolbar class="toolbar">
+    @if (narrow()) {
+        <button mat-icon-button type="button" aria-label="Open navigation" (click)="drawerOpen.set(true)">
+            <mat-icon>menu</mat-icon>
+        </button>
+    }
+
+    <a class="brand" routerLink="/chat">
+        <mat-icon aria-hidden="true">forum</mat-icon>
+        <span>MyMultiRAG</span>
+    </a>
+
+    @if (!narrow()) {
+        <nav class="nav" aria-label="Main">
+            @for (link of links; track link.path) {
+                <a mat-button [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+                    <mat-icon>{{ link.icon }}</mat-icon>
+                    {{ link.label }}
+                </a>
+            }
+        </nav>
+    }
+
+    <span class="spacer"></span>
+
+    @if (user(); as u) {
+        <button
+            mat-icon-button
+            type="button"
+            class="avatar-button"
+            [matMenuTriggerFor]="userMenu"
+            [matTooltip]="u.email"
+            aria-label="Account menu"
+        >
+            @if (u.picture && !avatarFailed()) {
+                <img class="avatar" [src]="u.picture" alt="" referrerpolicy="no-referrer" (error)="avatarFailed.set(true)" />
+            } @else {
+                <span class="avatar initials" aria-hidden="true">{{ initials() }}</span>
+            }
+        </button>
+        <mat-menu #userMenu="matMenu" xPosition="before">
+            <div class="user-info">
+                <span class="user-name" dir="auto">{{ u.name }}</span>
+                <span class="user-email">{{ u.email }}</span>
+            </div>
+            <mat-divider />
+            <button mat-menu-item type="button" (click)="logout()">
+                <mat-icon>logout</mat-icon>
+                <span>Sign out</span>
+            </button>
+        </mat-menu>
+    }
+</mat-toolbar>
+
+<mat-sidenav-container class="container">
+    <mat-sidenav
+        mode="over"
+        [opened]="narrow() && drawerOpen()"
+        (closedStart)="drawerOpen.set(false)"
+        aria-label="Navigation"
+    >
+        <mat-nav-list>
+            @for (link of links; track link.path) {
+                <a
+                    mat-list-item
+                    [routerLink]="link.path"
+                    routerLinkActive
+                    #rla="routerLinkActive"
+                    [activated]="rla.isActive"
+                    (click)="drawerOpen.set(false)"
+                >
+                    <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+                    <span matListItemTitle>{{ link.label }}</span>
+                </a>
+            }
+        </mat-nav-list>
+    </mat-sidenav>
+
+    <mat-sidenav-content class="content">
+        <router-outlet />
+    </mat-sidenav-content>
+</mat-sidenav-container>

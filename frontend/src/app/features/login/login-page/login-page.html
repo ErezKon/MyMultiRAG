@@ -1,0 +1,28 @@
+<main class="login">
+    <mat-card appearance="outlined" class="login-card">
+        <mat-card-header>
+            <mat-icon mat-card-avatar class="logo" aria-hidden="true">forum</mat-icon>
+            <mat-card-title>MyMultiRAG</mat-card-title>
+            <mat-card-subtitle>Chat with your own documents</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+            <p>Sign in with an approved Google account to continue.</p>
+
+            <div class="button-slot" [class.hidden]="state() !== 'ready'" #googleButton></div>
+
+            @if (state() === 'loading' || state() === 'signing-in') {
+                <div class="busy">
+                    <mat-spinner diameter="28" />
+                    <span>{{ state() === 'loading' ? 'Loading sign-in…' : 'Signing in…' }}</span>
+                </div>
+            }
+
+            @if (error(); as message) {
+                <p class="error" role="alert">
+                    <mat-icon aria-hidden="true">error</mat-icon>
+                    <span>{{ message }}</span>
+                </p>
+            }
+        </mat-card-content>
+    </mat-card>
+</main>

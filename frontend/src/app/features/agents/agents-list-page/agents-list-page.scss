@@ -1,0 +1,68 @@
+.container {
+    width: min(1200px, 100%);
+    margin-inline: auto;
+    padding: 24px 16px;
+    box-sizing: border-box;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-block-end: 16px;
+
+    h1 {
+        font: var(--mat-sys-headline-small);
+        margin: 0;
+    }
+}
+
+.center {
+    display: grid;
+    place-items: center;
+    padding-block: 48px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+
+    mat-card-content {
+        flex: 1 1 auto;
+    }
+}
+
+.avatar {
+    color: var(--mat-sys-primary);
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+}
+
+.description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-medium);
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.danger {
+    --mat-button-text-label-text-color: var(--mat-sys-error);
+}

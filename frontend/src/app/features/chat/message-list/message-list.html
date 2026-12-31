@@ -1,0 +1,16 @@
+<div class="messages">
+    @for (m of messages(); track m.key; let last = $last) {
+        <app-chat-message
+            [message]="m"
+            [agentId]="agentId()"
+            [toolStatus]="last ? toolStatus() : null"
+            (retry)="retry.emit($event)"
+        />
+    }
+    <ng-content />
+</div>
+@if (!stick() && messages().length) {
+    <button mat-mini-fab type="button" class="jump" aria-label="Jump to latest" (click)="jumpToLatest()">
+        <mat-icon>arrow_downward</mat-icon>
+    </button>
+}

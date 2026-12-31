@@ -1,0 +1,65 @@
+@if (showHistoryToggle()) {
+    <button mat-icon-button type="button" aria-label="Show history" matTooltip="History" (click)="toggleHistory.emit()">
+        <mat-icon>history</mat-icon>
+    </button>
+}
+
+<mat-form-field class="agent" subscriptSizing="dynamic">
+    <mat-label>Agent</mat-label>
+    <mat-select
+        [value]="agentId()"
+        [disabled]="!agents() || noAgents()"
+        (selectionChange)="agentChange.emit($event.value)"
+        panelWidth=""
+    >
+        <mat-select-trigger>
+            @if (selectedAgent(); as a) {
+                <span dir="auto">{{ a.name }}</span>
+                <span class="count"> · {{ fileCount(a) }}</span>
+            }
+        </mat-select-trigger>
+        @for (agent of agents() ?? []; track agent._id) {
+            <mat-option [value]="agent._id">
+                <span dir="auto">{{ agent.name }}</span>
+                <span class="count"> · {{ fileCount(agent) }}</span>
+            </mat-option>
+        }
+    </mat-select>
+    @if (noAgents()) {
+        <mat-hint>No agents yet — create one under Agents.</mat-hint>
+    }
+</mat-form-field>
+
+<mat-form-field class="model" subscriptSizing="dynamic">
+    <mat-label>Model</mat-label>
+    <mat-select
+        [value]="model()"
+        [disabled]="!providers() || noProviders()"
+        (selectionChange)="modelChange.emit($event.value)"
+        panelWidth=""
+    >
+        @for (provider of providers() ?? []; track provider.id) {
+            <mat-optgroup [label]="provider.label">
+                @for (m of provider.models; track m.id) {
+                    <mat-option [value]="m.id">{{ m.label }}</mat-option>
+                }
+            </mat-optgroup>
+        }
+    </mat-select>
+    @if (noProviders()) {
+        <mat-hint class="no-provider">No model provider is configured. Add an API key and model list to backend/.env.</mat-hint>
+    }
+</mat-form-field>
+
+<span class="spacer"></span>
+
+@if (showHistoryToggle()) {
+    <button mat-icon-button type="button" class="new-chat" aria-label="New chat" matTooltip="New chat" (click)="newChat.emit()">
+        <mat-icon>add_comment</mat-icon>
+    </button>
+} @else {
+    <button mat-stroked-button type="button" class="new-chat" (click)="newChat.emit()">
+        <mat-icon>add_comment</mat-icon>
+        New chat
+    </button>
+}

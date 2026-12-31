@@ -1,0 +1,106 @@
+<div class="container">
+    <header class="header">
+        <a mat-icon-button routerLink="/agents" aria-label="Back to agents"><mat-icon>arrow_back</mat-icon></a>
+        <h1 dir="auto">{{ agent()?.name || (id() ? 'Agent' : 'New agent') }}</h1>
+        @if (agent(); as a) {
+            <a mat-stroked-button [routerLink]="['/chat']" [queryParams]="{ agentId: a._id }">
+                <mat-icon>chat</mat-icon>Chat
+            </a>
+        }
+    </header>
+
+    @switch (state()) {
+        @case ('loading') {
+            <div class="center"><mat-spinner diameter="40" /></div>
+        }
+        @case ('not-found') {
+            <p class="message">This agent does not exist (it may have been deleted). <a routerLink="/agents">Back to agents</a></p>
+        }
+        @case ('error') {
+            <p class="message">Could not load the agent. Reload the page to try again.</p>
+        }
+        @default {
+            <mat-card appearance="outlined">
+                <mat-card-header><mat-card-title>Details</mat-card-title></mat-card-header>
+                <mat-card-content>
+                    <form [formGroup]="form" (ngSubmit)="save()" class="form" novalidate>
+                        <mat-form-field>
+                            <mat-label>Name</mat-label>
+                            <input matInput formControlName="name" dir="auto" required [maxlength]="limits.name" />
+                            @let name = form.controls.name;
+                            @if (name.hasError('required') || name.hasError('blank')) {
+                                <mat-error>Name is required</mat-error>
+                            } @else if (name.hasError('maxlength')) {
+                                <mat-error>At most {{ limits.name }} characters</mat-error>
+                            } @else if (name.hasError('duplicate')) {
+                                <mat-error>Another agent already has this name</mat-error>
+                            }
+                        </mat-form-field>
+
+                        <mat-form-field>
+                            <mat-label>Description</mat-label>
+                            <textarea
+                                matInput
+                                formControlName="description"
+                                dir="auto"
+                                cdkTextareaAutosize
+                                cdkAutosizeMinRows="2"
+                                cdkAutosizeMaxRows="6"
+                            ></textarea>
+                            @if (form.controls.description.hasError('maxlength')) {
+                                <mat-error>At most {{ limits.description }} characters</mat-error>
+                            }
+                        </mat-form-field>
+
+                        <mat-form-field subscriptSizing="dynamic">
+                            <mat-label>System prompt</mat-label>
+                            <textarea
+                                matInput
+                                formControlName="systemPrompt"
+                                dir="auto"
+                                class="prompt"
+                                cdkTextareaAutosize
+                                cdkAutosizeMinRows="8"
+                                cdkAutosizeMaxRows="30"
+                            ></textarea>
+                            <mat-hint>
+                                Describe who this agent is, how it should behave and what its mission is. Hebrew or English.
+                            </mat-hint>
+                            <mat-hint align="end" [class.over]="promptLength() > limits.systemPrompt">
+                                {{ promptLength() }} / {{ limits.systemPrompt }}
+                            </mat-hint>
+                            @if (form.controls.systemPrompt.hasError('maxlength')) {
+                                <mat-error>At most {{ limits.systemPrompt }} characters ({{ promptLength() }} now)</mat-error>
+                            }
+                        </mat-form-field>
+
+                        <div class="actions">
+                            <button
+                                mat-flat-button
+                                type="submit"
+                                [disabled]="saving() || (agent() !== null && form.pristine)"
+                            >
+                                {{ agent() ? 'Save changes' : 'Create agent' }}
+                            </button>
+                        </div>
+                    </form>
+                </mat-card-content>
+            </mat-card>
+
+            <mat-card appearance="outlined">
+                <mat-card-header><mat-card-title>Files</mat-card-title></mat-card-header>
+                <mat-card-content>
+                    @if (!agent()) {
+                        <p class="message">Create the agent first, then add its documents here.</p>
+                    } @else if (config(); as cfg) {
+                        <app-agent-files [agent]="agent()!" (agentChange)="agent.set($event)" [config]="cfg" />
+                    } @else if (configFailed()) {
+                        <p class="message">Could not load the upload settings. Reload the page to try again.</p>
+                    } @else {
+                        <div class="center"><mat-spinner diameter="32" /></div>
+                    }
+                </mat-card-content>
+            </mat-card>
+        }
+    }
+</div>

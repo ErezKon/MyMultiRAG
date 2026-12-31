@@ -1,0 +1,24 @@
+:host {
+    display: block;
+    position: relative;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    // The list pins itself to the bottom; browser scroll anchoring would fight that on reflow.
+    overflow-anchor: none;
+}
+
+.messages {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 860px;
+    margin-inline: auto;
+    padding: 24px 16px;
+}
+
+.jump {
+    position: sticky;
+    inset-block-end: 12px;
+    display: block;
+    margin-inline: auto;
+}

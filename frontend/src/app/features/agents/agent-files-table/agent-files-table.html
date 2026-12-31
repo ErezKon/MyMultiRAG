@@ -1,0 +1,86 @@
+<div class="scroll">
+    <table class="files">
+        <thead>
+            <tr>
+                <th class="type"><span class="cdk-visually-hidden">Type</span></th>
+                <th>Name</th>
+                <th class="num">Size</th>
+                <th>Source</th>
+                <th>Status</th>
+                <th>Extraction</th>
+                <th class="actions"><span class="cdk-visually-hidden">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (file of files(); track file._id) {
+                <tr>
+                    <td class="type">
+                        <mat-icon [matTooltip]="file.ext" aria-hidden="true">{{ icon(file.ext) }}</mat-icon>
+                    </td>
+                    <td class="name">
+                        <a [href]="downloadUrl()(file)" target="_blank" rel="noopener" dir="auto">{{ file.originalName }}</a>
+                    </td>
+                    <td class="num">{{ size(file.size) }}</td>
+                    <td>
+                        @if (file.source === 'gdrive') {
+                            <span class="source"><mat-icon aria-hidden="true">add_to_drive</mat-icon>Drive</span>
+                        } @else {
+                            <span class="source"><mat-icon aria-hidden="true">upload_file</mat-icon>Upload</span>
+                        }
+                    </td>
+                    <td>
+                        @switch (file.status) {
+                            @case ('processing') {
+                                <span class="chip processing">
+                                    <mat-spinner diameter="12" aria-hidden="true" />processing
+                                </span>
+                            }
+                            @case ('error') {
+                                <span class="chip error" tabindex="0" [matTooltip]="file.error || 'Unknown error'">
+                                    <mat-icon aria-hidden="true">error</mat-icon>error
+                                </span>
+                            }
+                            @case ('ready') {
+                                <span class="chip ready">
+                                    <mat-icon aria-hidden="true">check_circle</mat-icon>ready
+                                    @if (file.error) {
+                                        <mat-icon
+                                            class="warn"
+                                            tabindex="0"
+                                            aria-label="Warning"
+                                            [matTooltip]="file.error"
+                                        >warning</mat-icon>
+                                    }
+                                </span>
+                            }
+                            @default {
+                                <span class="chip pending"><mat-icon aria-hidden="true">schedule</mat-icon>pending</span>
+                            }
+                        }
+                    </td>
+                    <td>{{ file.extraction ?? '—' }}</td>
+                    <td class="actions">
+                        <button
+                            mat-icon-button
+                            matTooltip="Re-index"
+                            aria-label="Re-index"
+                            [disabled]="working(file) || busyIds().has(file._id)"
+                            (click)="reindex.emit(file)"
+                        >
+                            <mat-icon>refresh</mat-icon>
+                        </button>
+                        <button
+                            mat-icon-button
+                            matTooltip="Delete"
+                            aria-label="Delete"
+                            [disabled]="busyIds().has(file._id)"
+                            (click)="remove.emit(file)"
+                        >
+                            <mat-icon>delete</mat-icon>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

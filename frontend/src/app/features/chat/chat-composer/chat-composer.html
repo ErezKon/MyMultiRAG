@@ -1,0 +1,46 @@
+@if (warning(); as w) {
+    <div class="hint warning" role="status">
+        <mat-icon aria-hidden="true">warning_amber</mat-icon>
+        <span>{{ w }}</span>
+    </div>
+}
+@if (disabledReason(); as reason) {
+    <div class="hint" role="status">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <span>{{ reason }}</span>
+    </div>
+}
+<div class="box" [class.disabled]="!!disabledReason()">
+    <textarea
+        #box
+        dir="auto"
+        rows="1"
+        cdkTextareaAutosize
+        cdkAutosizeMinRows="1"
+        cdkAutosizeMaxRows="8"
+        aria-label="Message"
+        [placeholder]="placeholder()"
+        [disabled]="!!disabledReason()"
+        [value]="text()"
+        (input)="onInput($event)"
+        (keydown)="onKeydown($event)"
+    ></textarea>
+    @if (streaming()) {
+        <button mat-flat-button type="button" class="stop" (click)="stop.emit()">
+            <mat-icon>stop</mat-icon>
+            Stop
+        </button>
+    } @else {
+        <button
+            mat-icon-button
+            type="button"
+            class="send"
+            aria-label="Send"
+            matTooltip="Send (Enter) · new line: Shift+Enter"
+            [disabled]="!canSend()"
+            (click)="submit()"
+        >
+            <mat-icon>send</mat-icon>
+        </button>
+    }
+</div>

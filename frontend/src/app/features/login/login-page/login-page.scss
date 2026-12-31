@@ -1,0 +1,38 @@
+.login {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    box-sizing: border-box;
+}
+.login-card {
+    width: min(420px, 100%);
+}
+.logo {
+    color: var(--mat-sys-primary);
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+}
+.button-slot {
+    min-height: 44px;
+    display: flex;
+    justify-content: center;
+    margin-block: 16px;
+}
+.hidden {
+    display: none;
+}
+.busy {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-block: 16px;
+}
+.error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--mat-sys-error);
+}
