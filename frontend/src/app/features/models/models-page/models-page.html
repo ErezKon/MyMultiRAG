@@ -1,0 +1,92 @@
+<div class="container">
+    <header class="header">
+        <h1>Models</h1>
+        @if (state() === 'ready') {
+            <span class="refreshed" [title]="refreshedExact()">Last refreshed {{ refreshedAgo() }}</span>
+            <button mat-flat-button type="button" class="refresh" [disabled]="refreshing()" (click)="refresh()">
+                <mat-icon>refresh</mat-icon>{{ refreshing() ? 'Refreshing…' : 'Refresh now' }}
+            </button>
+        }
+    </header>
+
+    @switch (state()) {
+        @case ('loading') {
+            <div class="center"><mat-spinner diameter="40" /></div>
+        }
+        @case ('error') {
+            <app-placeholder icon="cloud_off" title="Could not load the models" text="Check the connection and try again.">
+                <button mat-stroked-button type="button" class="retry" (click)="load()">Retry</button>
+            </app-placeholder>
+        }
+        @default {
+            @if (!models()?.providers?.length) {
+                <app-placeholder
+                    icon="memory"
+                    title="No model is available"
+                    text="Check the provider API keys in backend/.env, then refresh."
+                />
+            } @else {
+                <mat-form-field class="filter" subscriptSizing="dynamic">
+                    <mat-label>Filter by name or id</mat-label>
+                    <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+                    <input #filter matInput type="search" autocomplete="off" (input)="query.set(filter.value)" />
+                </mat-form-field>
+
+                @for (provider of providers(); track provider.id) {
+                    <section>
+                        <h2>{{ provider.label }} <span class="count">{{ provider.models.length }}</span></h2>
+                        <div class="scroll">
+                            <table mat-table [dataSource]="provider.models" [attr.aria-label]="provider.label + ' models'">
+                                <ng-container matColumnDef="model">
+                                    <th mat-header-cell *matHeaderCellDef>Model</th>
+                                    <td mat-cell *matCellDef="let m" class="model">
+                                        <span class="label">{{ m.label }}</span>
+                                        <span class="id">{{ m.id }}</span>
+                                    </td>
+                                </ng-container>
+                                <ng-container matColumnDef="input">
+                                    <th mat-header-cell *matHeaderCellDef class="num">Input $/1M</th>
+                                    <td mat-cell *matCellDef="let m" class="num">{{ usd(m.pricing?.input) }}</td>
+                                </ng-container>
+                                <ng-container matColumnDef="output">
+                                    <th mat-header-cell *matHeaderCellDef class="num">Output $/1M</th>
+                                    <td mat-cell *matCellDef="let m" class="num">{{ usd(m.pricing?.output) }}</td>
+                                </ng-container>
+                                <ng-container matColumnDef="cached">
+                                    <th mat-header-cell *matHeaderCellDef class="num">Cached input</th>
+                                    <td mat-cell *matCellDef="let m" class="num">{{ usd(m.pricing?.cacheRead) }}</td>
+                                </ng-container>
+                                <ng-container matColumnDef="context">
+                                    <th mat-header-cell *matHeaderCellDef class="num">Context</th>
+                                    <td mat-cell *matCellDef="let m" class="num">{{ tokens(m.contextWindow) }}</td>
+                                </ng-container>
+                                <ng-container matColumnDef="maxOutput">
+                                    <th mat-header-cell *matHeaderCellDef class="num">Max output</th>
+                                    <td mat-cell *matCellDef="let m" class="num">{{ tokens(m.maxOutputTokens) }}</td>
+                                </ng-container>
+                                <ng-container matColumnDef="reasoning">
+                                    <th mat-header-cell *matHeaderCellDef>Reasoning levels</th>
+                                    <td mat-cell *matCellDef="let m" class="levels">{{ levels(m) }}</td>
+                                </ng-container>
+                                <ng-container matColumnDef="accepts">
+                                    <th mat-header-cell *matHeaderCellDef>Accepts</th>
+                                    <td mat-cell *matCellDef="let m">{{ accepts(m) }}</td>
+                                </ng-container>
+                                <ng-container matColumnDef="status">
+                                    <th mat-header-cell *matHeaderCellDef>Status</th>
+                                    <td mat-cell *matCellDef="let m">
+                                        <span class="chip" [class]="m.status">{{ m.status }}</span>
+                                    </td>
+                                </ng-container>
+                                <tr mat-header-row *matHeaderRowDef="columns"></tr>
+                                <tr mat-row *matRowDef="let row; columns: columns"></tr>
+                            </table>
+                        </div>
+                    </section>
+                } @empty {
+                    <p class="no-match">No model matches “{{ query() }}”.</p>
+                }
+            }
+        }
+    }
+</div>

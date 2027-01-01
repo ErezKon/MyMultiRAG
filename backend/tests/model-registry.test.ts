@@ -1,65 +1,53 @@
+import { config } from '../src/config';
+import { setModelSnapshot } from '../src/llm/catalog/catalog.service';
 import { defaultModel, findModel, listProviders, resolveModel } from '../src/llm/model-registry';
+import { modelRecord, providerInfo } from './helpers';
 
-const base = {
-    OPENAI_API_KEY: undefined as string | undefined,
-    OPENAI_MODELS: [] as string[],
-    ANTHROPIC_API_KEY: undefined as string | undefined,
-    ANTHROPIC_MODELS: ['claude-sonnet-5-5', 'claude-haiku-5-5'],
-    GOOGLE_API_KEY: undefined as string | undefined,
-    GEMINI_MODELS: [] as string[],
-    DEFAULT_MODEL: undefined as string | undefined,
-};
+const notAvailable = expect.objectContaining({ status: 400, code: 'MODEL_NOT_AVAILABLE' });
 
 describe('model registry', () => {
-    it('lists nothing without API keys (even with model lists)', () => {
-        expect(listProviders(base)).toEqual([]);
-        expect(defaultModel(base)).toBeNull();
+    afterEach(() => {
+        config.DEFAULT_MODEL = undefined;
+        setModelSnapshot([], null);
     });
 
-    it('needs both a key and a non-empty list', () => {
-        const cfg = { ...base, OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'k', GOOGLE_API_KEY: 'k', GEMINI_MODELS: ['gemini-x'] };
-        expect(listProviders(cfg).map((p) => p.id)).toEqual(['anthropic', 'google']);
-        expect(listProviders(cfg)[0].models).toEqual([
-            { id: 'claude-sonnet-5-5', label: 'claude-sonnet-5-5' },
-            { id: 'claude-haiku-5-5', label: 'claude-haiku-5-5' },
-        ]);
+    it('offers nothing with an empty snapshot', () => {
+        expect(listProviders()).toEqual([]);
+        expect(defaultModel()).toBeNull();
+        expect(findModel('gpt-test-a')).toBeNull();
     });
 
-    it('resolves only listed ids, else 400 MODEL_NOT_AVAILABLE', () => {
-        const cfg = { ...base, ANTHROPIC_API_KEY: 'k' };
-        expect(resolveModel('claude-haiku-5-5', cfg)).toEqual({ provider: 'anthropic', id: 'claude-haiku-5-5' });
-        expect(findModel('gpt-whatever', cfg)).toBeNull();
-        expect(() => resolveModel('gpt-whatever', cfg)).toThrow(expect.objectContaining({ status: 400, code: 'MODEL_NOT_AVAILABLE' }));
-    });
-
-    it('defaultModel honours DEFAULT_MODEL only when available', () => {
-        const cfg = { ...base, ANTHROPIC_API_KEY: 'k' };
-        expect(defaultModel({ ...cfg, DEFAULT_MODEL: 'claude-haiku-5-5' })).toBe('claude-haiku-5-5');
-        expect(defaultModel({ ...cfg, DEFAULT_MODEL: 'nope' })).toBe('claude-sonnet-5-5');
-    });
-
-    it('lists all three providers in UI order when every key and list is set', () => {
-        const cfg = { ...base, OPENAI_API_KEY: 'k', OPENAI_MODELS: ['gpt-a'], ANTHROPIC_API_KEY: 'k', GOOGLE_API_KEY: 'k', GEMINI_MODELS: ['gemini-a', 'gemini-b'] };
-        expect(listProviders(cfg).map((p) => [p.id, p.label, p.models.length])).toEqual([
+    it('lists the providers of the snapshot and follows its changes', () => {
+        setModelSnapshot([providerInfo('openai', ['gpt-test-a']), providerInfo('google', ['gemini-test-a', 'gemini-test-b'])]);
+        expect(listProviders().map((p) => [p.id, p.label, p.models.length])).toEqual([
             ['openai', 'OpenAI', 1],
-            ['anthropic', 'Anthropic', 2],
             ['google', 'Google Gemini', 2],
         ]);
-        expect(defaultModel(cfg)).toBe('gpt-a');
-        expect(resolveModel('gemini-b', cfg)).toEqual({ provider: 'google', id: 'gemini-b' });
+        setModelSnapshot([providerInfo('anthropic', ['claude-test-1'])]);
+        expect(listProviders().map((p) => p.id)).toEqual(['anthropic']);
+        expect(findModel('gpt-test-a')).toBeNull();
     });
 
-    it('a key with an empty list hides the provider; a list without a key too', () => {
-        expect(listProviders({ ...base, OPENAI_API_KEY: 'k' })).toEqual([]);
-        expect(listProviders({ ...base, GEMINI_MODELS: ['gemini-a'] })).toEqual([]);
-        expect(listProviders({ ...base, GOOGLE_API_KEY: 'k', GEMINI_MODELS: ['gemini-a'] }).map((p) => p.id)).toEqual(['google']);
+    it('resolves an offered id to its full record', () => {
+        const record = modelRecord('google', 'gemini-test-b', { label: 'Gemini B', pricing: { input: 1, output: 2 } });
+        setModelSnapshot([providerInfo('openai', ['gpt-test-a']), providerInfo('google', [record])]);
+        expect(resolveModel('gemini-test-b')).toEqual(record);
+        expect(findModel('gemini-test-b')).toEqual(record);
     });
 
-    it('rejects ids of providers without a key, empty ids and near-miss ids', () => {
-        const cfg = { ...base, GOOGLE_API_KEY: 'k', GEMINI_MODELS: ['gemini-a'] };
-        for (const id of ['claude-sonnet-5-5', '', 'gemini-a ', 'GEMINI-A', 'gemini']) {
-            expect(() => resolveModel(id, cfg)).toThrow(expect.objectContaining({ status: 400, code: 'MODEL_NOT_AVAILABLE' }));
+    it('rejects unknown, empty and near-miss ids with 400 MODEL_NOT_AVAILABLE', () => {
+        setModelSnapshot([providerInfo('google', ['gemini-test-a'])]);
+        for (const id of ['claude-test-1', '', 'gemini-test-a ', 'GEMINI-TEST-A', 'gemini']) {
+            expect(() => resolveModel(id)).toThrow(notAvailable);
         }
-        expect(defaultModel({ ...cfg, DEFAULT_MODEL: 'claude-sonnet-5-5' })).toBe('gemini-a');
+    });
+
+    it('defaultModel honours DEFAULT_MODEL only when offered, else takes the first model', () => {
+        setModelSnapshot([providerInfo('anthropic', ['claude-test-1', 'claude-test-2'])]);
+        expect(defaultModel()).toBe('claude-test-1');
+        config.DEFAULT_MODEL = 'claude-test-2';
+        expect(defaultModel()).toBe('claude-test-2');
+        config.DEFAULT_MODEL = 'nope';
+        expect(defaultModel()).toBe('claude-test-1');
     });
 });

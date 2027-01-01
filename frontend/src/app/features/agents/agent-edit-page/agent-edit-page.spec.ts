@@ -10,6 +10,7 @@ import { POLL_INTERVAL_MS } from '../agent-poller';
 const CONFIG: PublicConfig = {
     googleClientId: 'c', googlePickerApiKey: '', googleAppId: '', driveEnabled: false,
     maxUploadMb: 50, maxFilesPerUpload: 20, acceptedExtensions: ['.pdf', '.txt'],
+    chatAttachmentMaxMb: 10, chatAttachmentsMaxFiles: 5, chatAttachmentExtensions: ['.png', '.pdf'],
 };
 
 function agentWith(...statuses: FileStatus[]): Agent {

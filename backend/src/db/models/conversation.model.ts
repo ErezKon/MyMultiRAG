@@ -4,10 +4,15 @@ import { Schema, model, type Types } from 'mongoose';
 export interface Conversation {
     _id: Types.ObjectId;
     userEmail: string;
-    agentId: Types.ObjectId;
-    /** Snapshot of the agent name at creation time. */
+    /** `null` = open chat (no agent, no documents). */
+    agentId: Types.ObjectId | null;
+    /** Snapshot of the agent name at creation time; `''` for an open chat. */
     agentName: string;
     model: string;
+    /** Chosen reasoning level; `null` = the model's default. */
+    reasoning: string | null;
+    /** Provider web search (open chat only). */
+    webSearch: boolean;
     title: string;
     lastMessageAt: Date;
     createdAt: Date;
@@ -17,9 +22,11 @@ export interface Conversation {
 const ConversationSchema = new Schema<Conversation>(
     {
         userEmail: { type: String, required: true, lowercase: true, index: true },
-        agentId: { type: Schema.Types.ObjectId, required: true, index: true },
-        agentName: { type: String, required: true },
+        agentId: { type: Schema.Types.ObjectId, default: null, index: true },
+        agentName: { type: String, default: '' },
         model: { type: String, required: true },
+        reasoning: { type: String, default: null },
+        webSearch: { type: Boolean, default: false },
         title: { type: String, default: 'New chat', trim: true, maxlength: 200 },
         lastMessageAt: { type: Date, default: () => new Date() },
     },

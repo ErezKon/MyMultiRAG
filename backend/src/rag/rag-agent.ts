@@ -3,6 +3,7 @@ import { AIMessage, AIMessageChunk, HumanMessage, ToolMessage, type BaseMessage 
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import { createAgent } from 'langchain';
 import { config } from '../config';
+import type { MessageAttachment } from '../db/models/message.model';
 import { contentToText } from '../llm/message-content';
 
 /**
@@ -27,6 +28,8 @@ export function createRagAgent(params: { model: BaseChatModel; tools: Structured
 export interface HistoryMessage {
     role: 'user' | 'assistant';
     content: string;
+    /** Files sent with a user message (open chat only; the RAG agent ignores them). */
+    attachments?: MessageAttachment[];
 }
 
 export type AgentEvent =
@@ -45,7 +48,7 @@ export interface StreamAnswerParams {
 }
 
 /** Separator inserted between text written before a tool call and text written after it. */
-const STEP_BREAK = '\n\n';
+export const STEP_BREAK = '\n\n';
 
 /**
  * Run the agent and forward its progress: text deltas as `token`, tool calls as `tool` start/end.

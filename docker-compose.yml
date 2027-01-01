@@ -1,4 +1,4 @@
-# MyMultiRAG — see README.md / Plans/00-MASTER.md (A1) for the architecture.
+# MyMultiRAG — see README.md / "Plans/1 - Initial plan/00-MASTER.md" (A1) for the architecture.
 # Compose binary on this server is the standalone `docker-compose`.
 name: rag
 

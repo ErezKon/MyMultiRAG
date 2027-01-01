@@ -18,6 +18,12 @@
     overflow-wrap: anywhere;
 }
 
+.attachments {
+    max-width: min(80%, 680px);
+    margin-block-start: 6px;
+    justify-content: flex-end;
+}
+
 .answer {
     min-width: 0;
 }

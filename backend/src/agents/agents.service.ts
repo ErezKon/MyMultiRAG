@@ -13,6 +13,8 @@ import { assertObjectId } from '../utils/object-id';
 
 const log = getLogger('[agents]');
 
+// Agents are private: every function here that takes `email` only sees agents owned by that user.
+
 /** Body of `POST /agents`. */
 export const CreateAgentBody = z
     .object({
@@ -55,33 +57,33 @@ function isDuplicateKeyError(err: unknown): boolean {
     return typeof err === 'object' && err !== null && (err as { code?: number }).code === 11000;
 }
 
-/** Case-insensitive name clash check (the unique index is the hard guarantee for exact clashes). */
-async function assertNameFree(name: string, exceptId?: Types.ObjectId): Promise<void> {
-    const filter = exceptId ? { name, _id: { $ne: exceptId } } : { name };
+/** Case-insensitive name clash check among the owner's agents (the unique index is the hard guarantee for exact clashes). */
+async function assertNameFree(email: string, name: string, exceptId?: Types.ObjectId): Promise<void> {
+    const filter = { ownerEmail: email, name, ...(exceptId ? { _id: { $ne: exceptId } } : {}) };
     const clash = await AgentModel.findOne(filter).collation({ locale: 'en', strength: 2 }).select('_id').lean();
     if (clash) throw duplicateName(name);
 }
 
-/** All agents (with files), sorted by name. */
-export async function listAgents(): Promise<AgentDocument[]> {
-    return AgentModel.find().sort({ name: 1 }).collation({ locale: 'en' });
+/** The owner's agents (with files), sorted by name. */
+export async function listAgents(email: string): Promise<AgentDocument[]> {
+    return AgentModel.find({ ownerEmail: email }).sort({ name: 1 }).collation({ locale: 'en' });
 }
 
 /**
- * Load one agent.
+ * Load one of the owner's agents. Another user's agent is indistinguishable from a missing one.
  * @throws 400 `INVALID_ID`, 404 `AGENT_NOT_FOUND`
  */
-export async function getAgent(id: string): Promise<AgentDocument> {
-    const agent = await AgentModel.findById(assertObjectId(id, 'agent id'));
+export async function getAgent(email: string, id: string): Promise<AgentDocument> {
+    const agent = await AgentModel.findOne({ _id: assertObjectId(id, 'agent id'), ownerEmail: email });
     if (!agent) throw notFound();
     return agent;
 }
 
 /** Create an agent. @throws 409 `DUPLICATE_NAME` */
-export async function createAgent(input: CreateAgentInput): Promise<AgentDocument> {
-    await assertNameFree(input.name);
+export async function createAgent(email: string, input: CreateAgentInput): Promise<AgentDocument> {
+    await assertNameFree(email, input.name);
     try {
-        const agent = await AgentModel.create(input);
+        const agent = await AgentModel.create({ ...input, ownerEmail: email });
         log.info(`created agent ${agent.id} "${agent.name}"`);
         return agent;
     } catch (err) {
@@ -91,9 +93,9 @@ export async function createAgent(input: CreateAgentInput): Promise<AgentDocumen
 }
 
 /** Update name/description/systemPrompt. @throws 404, 409 `DUPLICATE_NAME` */
-export async function updateAgent(id: string, input: UpdateAgentInput): Promise<AgentDocument> {
-    const agent = await getAgent(id);
-    if (input.name !== undefined) await assertNameFree(input.name, agent._id);
+export async function updateAgent(email: string, id: string, input: UpdateAgentInput): Promise<AgentDocument> {
+    const agent = await getAgent(email, id);
+    if (input.name !== undefined) await assertNameFree(email, input.name, agent._id);
     agent.set(input);
     try {
         return await agent.save();
@@ -107,10 +109,10 @@ export async function updateAgent(id: string, input: UpdateAgentInput): Promise<
  * Delete an agent and everything that belongs to it (A4 cascade): extracted text, chunks,
  * conversations + their messages, and its upload directory.
  */
-export async function deleteAgent(id: string): Promise<void> {
-    const agent = await getAgent(id);
+export async function deleteAgent(email: string, id: string): Promise<void> {
+    const agent = await getAgent(email, id);
     const agentId = agent._id;
-    await AgentModel.deleteOne({ _id: agentId });
+    await AgentModel.deleteOne({ _id: agentId, ownerEmail: email });
     const conversationIds = await ConversationModel.find({ agentId }).distinct('_id');
     await Promise.all([
         ChunkModel.deleteMany({ agentId }),
@@ -124,7 +126,8 @@ export async function deleteAgent(id: string): Promise<void> {
 }
 
 /**
- * Append stored files (status `pending`) to an agent atomically.
+ * Append stored files (status `pending`) to an agent atomically. The caller has already checked the
+ * owner with `getAgent`.
  * @returns the updated agent, or `null` when the agent no longer exists.
  */
 export async function addFiles(agentId: Types.ObjectId, files: NewFile[]): Promise<AgentDocument | null> {
@@ -137,18 +140,18 @@ export async function addFiles(agentId: Types.ObjectId, files: NewFile[]): Promi
  * Find a file inside an agent.
  * @throws 400 `INVALID_ID`, 404 `AGENT_NOT_FOUND` / `FILE_NOT_FOUND`
  */
-export async function getAgentFile(agentId: string, fileId: string): Promise<{ agent: AgentDocument; file: AgentFile }> {
+export async function getAgentFile(email: string, agentId: string, fileId: string): Promise<{ agent: AgentDocument; file: AgentFile }> {
     const fid = assertObjectId(fileId, 'file id');
-    const agent = await getAgent(agentId);
+    const agent = await getAgent(email, agentId);
     const file = agent.files.id(fid);
     if (!file) throw fileNotFound();
     return { agent, file };
 }
 
 /** Remove a file: its subdocument, extracted text, chunks and the stored bytes. */
-export async function removeFile(agentId: string, fileId: string): Promise<void> {
-    const { agent, file } = await getAgentFile(agentId, fileId);
-    await AgentModel.updateOne({ _id: agent._id }, { $pull: { files: { _id: file._id } } });
+export async function removeFile(email: string, agentId: string, fileId: string): Promise<void> {
+    const { agent, file } = await getAgentFile(email, agentId, fileId);
+    await AgentModel.updateOne({ _id: agent._id, ownerEmail: email }, { $pull: { files: { _id: file._id } } });
     await Promise.all([
         FileContentModel.deleteOne({ fileId: file._id }),
         ChunkModel.deleteMany({ fileId: file._id }),
@@ -159,10 +162,10 @@ export async function removeFile(agentId: string, fileId: string): Promise<void>
 }
 
 /** Reset a file to `pending` (clearing any error) so it can be re-ingested; returns the agent. */
-export async function markFilePending(agentId: string, fileId: string): Promise<AgentDocument> {
-    const { agent, file } = await getAgentFile(agentId, fileId);
+export async function markFilePending(email: string, agentId: string, fileId: string): Promise<AgentDocument> {
+    const { agent, file } = await getAgentFile(email, agentId, fileId);
     const updated = await AgentModel.findOneAndUpdate(
-        { _id: agent._id, 'files._id': file._id },
+        { _id: agent._id, ownerEmail: email, 'files._id': file._id },
         { $set: { 'files.$.status': 'pending' }, $unset: { 'files.$.error': 1 } },
         { returnDocument: 'after' },
     );

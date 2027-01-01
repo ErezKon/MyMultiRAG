@@ -38,7 +38,10 @@ export class MessageList {
 
     readonly messages = input<ChatMessageView[]>([]);
     readonly agentId = input<string | null>(null);
+    readonly conversationId = input<string | null>(null);
     readonly toolStatus = input<string | null>(null);
+    /** Display names by model id, for the answer footers. */
+    readonly modelLabels = input<ReadonlyMap<string, string>>(new Map());
 
     readonly retry = output<string>();
 

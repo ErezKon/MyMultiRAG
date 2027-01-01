@@ -1,0 +1,61 @@
+{
+    "content": "The latest stable (LTS) release of Node.js is version 26.15.1 (\"Lithium\"), released on December 17, 2026. This Active LTS version is the officially recommended release for most users and production environments.",
+    "response_metadata": {
+        "model_provider": "google",
+        "groundingMetadata": {
+            "groundingChunks": [
+                {
+                    "web": {
+                        "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHUu27A5w7T1-0",
+                        "title": "github.com"
+                    }
+                },
+                {
+                    "web": {
+                        "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHv2lzSx1vhc-1",
+                        "title": "wikipedia.org"
+                    }
+                },
+                {
+                    "web": {
+                        "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFWLlJzs_fBw-2",
+                        "title": "nodejs.org"
+                    }
+                },
+                {
+                    "web": {
+                        "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHDTOAn0rW8x-3",
+                        "title": "versioncat.com"
+                    }
+                }
+            ],
+            "groundingSupports": [
+                {
+                    "segment": {
+                        "endIndex": 104,
+                        "text": "The latest stable (LTS) release of Node.js is version 26.15.1 (\"Lithium\"), released on December 17, 2026"
+                    },
+                    "groundingChunkIndices": [
+                        0,
+                        1
+                    ]
+                },
+                {
+                    "segment": {
+                        "startIndex": 106,
+                        "endIndex": 210,
+                        "text": "This Active LTS version is the officially recommended release for most users and production environments"
+                    },
+                    "groundingChunkIndices": [
+                        2,
+                        3
+                    ]
+                }
+            ],
+            "webSearchQueries": [
+                "latest Node js LTS release",
+                "nodejs download latest stable release"
+            ]
+        }
+    }
+}

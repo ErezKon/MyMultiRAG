@@ -129,6 +129,18 @@ def make_text_pdf() -> None:
     pdf.output(path("sample.pdf"))
 
 
+def make_locked_pdf() -> None:
+    # Needs a password to open: must be refused as a chat attachment.
+    from fpdf import FPDF
+
+    pdf = FPDF(format="A4")
+    pdf.set_encryption(owner_password="owner", user_password="secret")
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=12)
+    pdf.cell(0, 10, "Locked document")
+    pdf.output(path("locked.pdf"))
+
+
 def make_docx() -> None:
     from docx import Document
 
@@ -191,6 +203,7 @@ if __name__ == "__main__":
     make_png()
     make_scanned_pdf()
     make_text_pdf()
+    make_locked_pdf()
     make_docx()
     make_xlsx()
     make_csv()

@@ -8,4 +8,8 @@ export interface PublicConfig {
     maxFilesPerUpload: number;
     /** Lower-case, with the dot, e.g. `.pdf`. */
     acceptedExtensions: string[];
+    /** Open-chat attachments: size limit per file, files per message, accepted extensions. */
+    chatAttachmentMaxMb: number;
+    chatAttachmentsMaxFiles: number;
+    chatAttachmentExtensions: string[];
 }

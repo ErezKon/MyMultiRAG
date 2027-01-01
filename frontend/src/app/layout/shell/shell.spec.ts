@@ -32,7 +32,7 @@ describe('Shell', () => {
         const el = render(false, user);
         expect(el.querySelector('.brand')?.textContent).toContain('MyMultiRAG');
         const links = Array.from(el.querySelectorAll('nav.nav a')).map((a) => a.textContent?.replace(/\s+/g, ' ').trim());
-        expect(links).toEqual(['chat Chat', 'smart_toy Agents']);
+        expect(links).toEqual(['chat Chat', 'smart_toy Agents', 'memory Models']);
         expect(el.querySelector('[aria-label="Open navigation"]')).toBeNull();
         expect(el.querySelector('.initials')?.textContent).toBe('DC');
         expect(el.querySelector('router-outlet')).not.toBeNull();
@@ -42,7 +42,7 @@ describe('Shell', () => {
         const el = render(true, user);
         expect(el.querySelector('nav.nav')).toBeNull();
         expect(el.querySelector('[aria-label="Open navigation"]')).not.toBeNull();
-        expect(el.querySelectorAll('mat-nav-list a')).toHaveLength(2);
+        expect(el.querySelectorAll('mat-nav-list a')).toHaveLength(3);
     });
 
     it('shows the Google picture when present and no avatar when signed out', () => {

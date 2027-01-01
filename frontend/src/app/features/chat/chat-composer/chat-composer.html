@@ -10,7 +10,38 @@
         <span>{{ reason }}</span>
     </div>
 }
+@if (files().length) {
+    <app-attachment-chips class="files" [files]="files()" [removable]="true" (remove)="removeFile($event)" />
+}
 <div class="box" [class.disabled]="!!disabledReason()">
+    @if (accepted().length) {
+        <input #picker class="picker" type="file" multiple hidden [accept]="accepted().join(',')" (change)="onFilesPicked($event)" />
+        <button
+            mat-icon-button
+            type="button"
+            class="attach"
+            aria-label="Attach files"
+            [matTooltip]="accepted().includes('.pdf') ? 'Attach images or PDFs' : 'Attach images'"
+            [disabled]="!!disabledReason()"
+            (click)="picker.click()"
+        >
+            <mat-icon>attach_file</mat-icon>
+        </button>
+    }
+    @if (webSearchAvailable()) {
+        <button
+            mat-icon-button
+            type="button"
+            class="web-search"
+            aria-label="Web search"
+            [attr.aria-pressed]="webSearch()"
+            [matTooltip]="webSearch() ? 'Web search is on' : 'Web search is off'"
+            [disabled]="!!disabledReason()"
+            (click)="webSearchChange.emit(!webSearch())"
+        >
+            <mat-icon>travel_explore</mat-icon>
+        </button>
+    }
     <textarea
         #box
         dir="auto"

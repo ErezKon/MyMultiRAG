@@ -48,6 +48,7 @@
 }
 
 .title {
+    flex: none; // a long conversation must not squash it
     margin: 0;
     padding: 8px 16px 0;
     font: var(--mat-sys-title-medium);

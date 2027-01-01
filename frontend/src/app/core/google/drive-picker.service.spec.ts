@@ -7,6 +7,7 @@ import type { PickerResponse, TokenClientConfig } from './google-types';
 const CONFIG: PublicConfig = {
     googleClientId: 'client-1', googlePickerApiKey: 'browser-key', googleAppId: '1234', driveEnabled: true,
     maxUploadMb: 50, maxFilesPerUpload: 20, acceptedExtensions: ['.pdf'],
+    chatAttachmentMaxMb: 10, chatAttachmentsMaxFiles: 5, chatAttachmentExtensions: ['.png', '.pdf'],
 };
 
 /** Fake GIS token client + Picker that answer with scripted results. */

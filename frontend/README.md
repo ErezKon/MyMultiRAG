@@ -20,7 +20,8 @@ Host Node is too old: run everything through the Docker wrapper, from the repo r
 
 Tests use Vitest through `@angular/build:unit-test`, so specs use `vi.fn()` and `vi.useFakeTimers()`.
 Specs that touch the API use `HttpTestingController`. Material controls are driven through their
-component harnesses (`MatSelectHarness`, `MatMenuHarness`).
+component harnesses (`MatSelectHarness`, `MatAutocompleteHarness`, `MatMenuHarness`). Build models with
+`modelOption(id, {…})` from `core/models/model-option.fixture.ts`.
 
 Over plain `http://` the browser ignores the backend's `Secure` session cookie. Signing in locally
 therefore needs `COOKIE_SECURE=false` in `backend/.env`; over HTTPS it works as is.
@@ -42,7 +43,7 @@ app.ts/.html/.scss/.spec.ts   root: just <router-outlet>
 app.config.ts                 zoneless, router (component input binding), HttpClient + authInterceptor
 app.routes.ts                 lazy routes; chatMatcher
 core/
-  models/                     TS interfaces mirroring the API (Agent, Conversation, Message, Source, ChatEvent, …)
+  models/                     TS interfaces mirroring the API (Agent, Conversation, Message, Source, Attachment, ChatEvent, …)
   api/                        one HttpClient service per resource (Auth, Config, Models, Agents, Conversations);
                               http-context.ts: silentErrors() / quietErrors(…statuses)
   auth/                       AuthService (user signal), authGuard / guestGuard, authInterceptor
@@ -53,14 +54,16 @@ layout/
   breakpoints.ts              NARROW_QUERY
 shared/
   markdown/                   <app-markdown [content] [citations]>, markdown-renderer.ts, citations.ts
-  confirm-dialog/  placeholder/
+  confirm-dialog/  placeholder/  relative-time.ts
 features/
   login/login-page/
   agents/   agents-list-page/  agent-edit-page/  agent-files/  agent-files-table/
             agent-poller.ts  file-upload.service.ts  agent-files.util.ts
-  chat/     chat-page/  chat-header/  chat-history/  message-list/  chat-message/  chat-composer/  rename-dialog/
+  chat/     chat-page/  chat-header/  model-picker/  chat-history/  message-list/  chat-message/  chat-composer/
+            attachment-chips/  rename-dialog/
             sse-parser.ts  chat-stream.service.ts  chat-session.ts  chat-history.store.ts
-            history-grouping.ts  chat-preferences.ts
+            history-grouping.ts  chat-preferences.ts  model-format.ts (prices, token counts, level names, filter)
+  models/   models-page/
 ```
 
 ## Routing
@@ -72,6 +75,7 @@ features/
 | `/chat`, `/chat/:conversationId` | `ChatPage` | **One route** (`chatMatcher`), see below. `?agentId=` preselects an agent |
 | `/agents` | `AgentsListPage` | Card grid |
 | `/agents/new`, `/agents/:id` | `AgentEditPage` | Form, then files |
+| `/models` | `ModelsPage` | Prices, limits and capabilities of every offered model; *Refresh now* |
 | `**` | → `/chat` | |
 
 All pages are lazy (`loadComponent`). Route and query parameters arrive as signal `input()`s through
@@ -82,7 +86,8 @@ chat creates the conversation, the page navigates to `/chat/<id>`. With one rout
 **reuses** the page and only updates its `conversationId` input; with two configs it would destroy
 the page and abort the running stream.
 
-Keep Material imports out of `app.config.ts` to stay under the 500 kB initial-bundle budget.
+Keep Material imports out of `app.config.ts`: the initial bundle is about 490 kB and should stay under
+500 kB. The budgets in `angular.json` are ten times that, so the build does not warn; check the size it prints.
 `MAT_FORM_FIELD_DEFAULT_OPTIONS` is provided by the lazy `Shell` for that reason.
 
 ## State
@@ -95,7 +100,20 @@ There is no store library. State lives in signals:
   live and die with the page.
 - Side effects that follow inputs (open conversation X, start a blank chat) are `effect()`s with
   `untracked()` bodies.
-- `ChatPreferences` remembers the last agent and model in `localStorage`.
+- `ChatPreferences` remembers the last agent (`open` = open chat), the last model, the web-search setting and the
+  reasoning level of each model in `localStorage`.
+- **Open chat or agent.** `ChatPage.selectedAgentId` is an id, `null` (open chat) or `undefined` (agents not loaded
+  yet). The order is: explicit choice, remembered, first agent, open chat. `openChat` decides which controls show; a stored
+  conversation decides by its own `agentId`, because its agent may have been deleted.
+- **Web search** (`ChatPage.selectedWebSearch`): the open conversation's setting, and in a blank chat the remembered one.
+  Always off in agent chats and for models without `webSearch`. A change is remembered and PATCHed.
+- **Attachments.** `ChatComposer` holds the picked `File`s and checks type (what the model and the server accept), size
+  and count. It gives them to the page together with the text. `AttachmentChips` shows local files and stored attachments.
+- **Reasoning level** (`ChatPage.selectedReasoning`): the open conversation's level (`null` = Default), and in a
+  blank chat or after a model change the remembered level of the selected model. A level the model does not
+  offer counts as Default. Changing the model PATCHes `model` and `reasoning` together.
+- **`ModelPicker`** is a `MatAutocomplete`: its form control holds a model id (shown as the label) or the text
+  being typed. Opening the panel clears the text, closing it restores the selected label.
 - `AgentPoller` re-fetches an agent every 3 s, and only while one of its files is `pending` or
   `processing`.
 
@@ -118,7 +136,7 @@ There is no store library. State lives in signals:
 
 ## SSE client (chat streaming)
 
-`EventSource` cannot POST, so `ChatStreamService.stream(id, {content, model})` uses
+`EventSource` cannot POST, so `ChatStreamService.stream(id, {content, model, reasoning, webSearch?, attachmentIds?})` uses
 `fetch(…, {method:'POST', credentials:'same-origin', signal})` and returns an `Observable<ChatEvent>`.
 
 - **Unsubscribing aborts the fetch.** This is *Stop*; the backend then saves the text so far as
@@ -135,15 +153,24 @@ There is no store library. State lives in signals:
 
   | Event | Effect |
   |---|---|
-  | `start` | user message id |
+  | `start` | the question is stored: it gets its id, and its files show as stored attachments |
   | `token` | append to the answer |
-  | `tool` | the status line under the answer |
-  | `sources` | source chips |
+  | `tool` | the status line under the answer, until the next `token` (web search sends no `end`) |
+  | `sources` | source chips (`kind: 'web'` links to the page, otherwise a file download) |
   | `title` | header and history row |
   | `done` | the answer is complete |
   | `error` | inline message + *Retry* |
 
-  A blank chat first runs `POST /conversations`, then streams.
+  A blank chat first runs `POST /conversations`. If there are files, `POST …/attachments` follows, then the stream with
+  their ids. *Stop* cancels whichever step is running.
+
+  *Retry* depends on how far the failed question got:
+
+  | Failed | Sent again |
+  |---|---|
+  | during the upload | text and files (uploaded again) |
+  | after the upload, before `start` | text and the same attachment ids |
+  | after `start` | the text alone: the server has the files in the history. The first question stays visible |
 - **Citations.** `renderMarkdown(text, {citations})` runs `marked` first. `citations.ts` then turns
   `[n]` into `<sup><a href="#source-n" data-cite="n">` inside an inert `<template>`, but only for
   numbers that have a source and never inside code or links. **DOMPurify runs last.** Clicking a
@@ -230,6 +257,7 @@ The image is about 70 MB. Caddy reaches the container as `rag-frontend:80` on th
 To exercise streaming, tools and citations without a provider key, run a small OpenAI-compatible
 mock (`POST /v1/chat/completions`: return a `search_documents` tool call first, then stream a text
 answer) on the `rag_rag_internal` network. Then point a **throw-away compose override** at it, with
-`OPENAI_API_KEY=<anything>`, `OPENAI_BASE_URL=http://<mock>:8080/v1` and `OPENAI_MODELS=mock-a`.
-Phase 7 verified the UI this way (see `Plans/07-Implementation Report.md`). Never put a mock in the
+`OPENAI_API_KEY=<anything>`, `OPENAI_BASE_URL=http://<mock>:8080/v1` and `MODELS_INCLUDE=openai:mock-a`
+(the mock must also list `mock-a` in `GET /v1/models`).
+The first version of the UI was verified this way (see `Plans/1 - Initial plan/07-Implementation Report.md`). Never put a mock in the
 real `.env`.

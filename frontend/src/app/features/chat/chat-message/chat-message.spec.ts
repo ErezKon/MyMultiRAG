@@ -1,4 +1,5 @@
 import { Clipboard } from '@angular/cdk/clipboard';
+import { provideHttpClient } from '@angular/common/http';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatTooltip } from '@angular/material/tooltip';
 import { By } from '@angular/platform-browser';
@@ -21,6 +22,7 @@ describe('ChatMessage', () => {
         vi.clearAllMocks();
         TestBed.configureTestingModule({
             providers: [
+                provideHttpClient(),
                 { provide: Clipboard, useValue: clipboard },
                 { provide: NotifyService, useValue: notify },
             ],
@@ -60,6 +62,40 @@ describe('ChatMessage', () => {
         const tooltip = fixture.debugElement.query(By.css('a.source')).injector.get(MatTooltip);
         expect(tooltip.message).toBe('הדוד עבר טיפול…');
         expect(el.querySelector('.model')?.textContent).toBe('claude-sonnet-5-5');
+    });
+
+    it('web sources: the chip links to the page and shows its title and site', () => {
+        const web = { n: 1, kind: 'web' as const, url: 'https://nodejs.org/en/blog', fileName: 'Node.js 26', label: 'nodejs.org', snippet: '' };
+        const redirect = { ...web, n: 2, url: 'https://vertexaisearch.cloud.google.com/x', fileName: 'ynet.co.il', label: 'ynet.co.il' };
+        render({ content: 'See [1].', sources: [web, redirect] }, { agentId: null });
+        const chips = el.querySelectorAll<HTMLAnchorElement>('a.source');
+        expect(chips[0].getAttribute('href')).toBe('https://nodejs.org/en/blog');
+        expect(chips[0].target).toBe('_blank');
+        expect(chips[0].querySelector('.name')?.textContent).toBe('Node.js 26');
+        expect(chips[0].querySelector('.label')?.textContent).toBe('nodejs.org');
+        expect(chips[1].querySelector('.label')).toBeNull(); // the title already is the site
+    });
+
+    it('user message with files: names while sending, then the stored attachments', () => {
+        render({ role: 'user', content: 'q', files: [new File(['x'], 'a.pdf')] }, { conversationId: 'c1' });
+        expect(el.querySelector('app-attachment-chips .pending .name')?.textContent).toBe('a.pdf');
+        expect(el.querySelector('.remove')).toBeNull();
+        render({ role: 'user', content: 'q', attachments: [{ _id: 'p', name: 'a.pdf', mimeType: 'application/pdf', size: 1 }] });
+        expect(el.querySelector('a.stored')?.getAttribute('href')).toBe('/api/conversations/c1/attachments/p/download');
+        render({ role: 'user', content: 'q' });
+        expect(el.querySelector('app-attachment-chips')).toBeNull();
+    });
+
+    it('footer: model label and reasoning level', () => {
+        const modelLabels = new Map([['claude-test-1', 'Claude Test 1']]);
+        render({ content: 'a', model: 'claude-test-1', reasoning: 'xhigh' }, { modelLabels });
+        expect(el.querySelector('.model')?.textContent).toBe('Claude Test 1 · X-High');
+        render({ content: 'a', model: 'claude-test-1' });
+        expect(el.querySelector('.model')?.textContent).toBe('Claude Test 1');
+        render({ content: 'a', model: 'gone', reasoning: 'low' });
+        expect(el.querySelector('.model')?.textContent).toBe('gone · Low');
+        render({ content: 'a' });
+        expect(el.querySelector('.model')).toBeNull();
     });
 
     it('clicking a citation highlights the matching source chip', () => {

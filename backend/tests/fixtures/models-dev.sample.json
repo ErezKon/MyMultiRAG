@@ -1,0 +1,580 @@
+{
+  "openai": {
+    "id": "openai",
+    "name": "Openai",
+    "models": {
+      "gpt-test-a": {
+        "id": "gpt-test-a",
+        "name": "GPT Test A",
+        "description": "GPT Test A description",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2026-03-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "reasoning_options": [
+          {
+            "type": "effort",
+            "values": [
+              "none",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "turbo"
+            ]
+          }
+        ],
+        "cost": {
+          "input": 2,
+          "output": 10,
+          "cache_read": 0.2,
+          "tiers": [
+            {
+              "input": 4,
+              "output": 15,
+              "tier": {
+                "type": "context",
+                "size": 272000
+              }
+            }
+          ]
+        },
+        "family": "gpt",
+        "experimental": {
+          "modes": {}
+        }
+      },
+      "gpt-test-b": {
+        "id": "gpt-test-b",
+        "name": "GPT Test B",
+        "description": "GPT Test B description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2026-05-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "cost": {
+          "input": 0.5,
+          "output": 2
+        }
+      },
+      "gpt-test-a-healthcare": {
+        "id": "gpt-test-a-healthcare",
+        "name": "GPT Test A Healthcare",
+        "description": "GPT Test A Healthcare description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2026-03-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "cost": {
+          "input": 2,
+          "output": 10
+        }
+      },
+      "gpt-test-old": {
+        "id": "gpt-test-old",
+        "name": "GPT Test Old",
+        "description": "GPT Test Old description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2024-01-01",
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "status": "deprecated",
+        "cost": {
+          "input": 1,
+          "output": 1
+        }
+      },
+      "gpt-test-notools": {
+        "id": "gpt-test-notools",
+        "name": "GPT Test No Tools",
+        "description": "GPT Test No Tools description",
+        "reasoning": false,
+        "tool_call": false,
+        "release_date": "2026-01-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "cost": {
+          "input": 1,
+          "output": 1
+        }
+      },
+      "embed-test": {
+        "id": "embed-test",
+        "name": "Embedding Test",
+        "description": "Embedding Test description",
+        "reasoning": false,
+        "tool_call": false,
+        "release_date": "2025-01-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "type": "embedding",
+        "cost": {
+          "input": 0.1,
+          "output": 0
+        }
+      },
+      "image-test": {
+        "id": "image-test",
+        "name": "Image Test",
+        "description": "Image Test description",
+        "reasoning": false,
+        "tool_call": false,
+        "release_date": "2026-01-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "image"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "type": "image"
+      }
+    }
+  },
+  "anthropic": {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "models": {
+      "claude-test-adaptive": {
+        "id": "claude-test-adaptive",
+        "name": "Claude Test Adaptive",
+        "description": "Claude Test Adaptive description",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2026-06-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "reasoning_options": [
+          {
+            "type": "toggle"
+          },
+          {
+            "type": "effort",
+            "values": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ]
+          }
+        ],
+        "cost": {
+          "input": 5,
+          "output": 25,
+          "cache_read": 0.5,
+          "cache_write": 6.25
+        }
+      },
+      "claude-test-budget": {
+        "id": "claude-test-budget",
+        "name": "Claude Test Budget",
+        "description": "Claude Test Budget description",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2026-02-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "reasoning_options": [
+          {
+            "type": "toggle"
+          },
+          {
+            "type": "budget_tokens",
+            "min": 1024
+          }
+        ],
+        "cost": {
+          "input": 1,
+          "output": 5
+        }
+      },
+      "claude-test-plain": {
+        "id": "claude-test-plain",
+        "name": "Claude Test Plain",
+        "description": "Claude Test Plain description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2025-06-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "cost": {
+          "input": 3,
+          "output": 15
+        }
+      },
+      "claude-test-old": {
+        "id": "claude-test-old",
+        "name": "Claude Test Old",
+        "description": "Claude Test Old description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2025-01-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "status": "deprecated",
+        "cost": {
+          "input": 3,
+          "output": 15
+        }
+      },
+      "claude-test-retired": {
+        "id": "claude-test-retired",
+        "name": "Claude Test Retired",
+        "description": "Claude Test Retired description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2024-01-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "cost": {
+          "input": 3,
+          "output": 15
+        }
+      },
+      "claude-test-nocost": {
+        "id": "claude-test-nocost",
+        "name": "Claude Test No Cost",
+        "description": "Claude Test No Cost description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2026-01-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        }
+      }
+    }
+  },
+  "google": {
+    "id": "google",
+    "name": "Google",
+    "models": {
+      "gemini-test-effort": {
+        "id": "gemini-test-effort",
+        "name": "Gemini Test Effort",
+        "description": "Gemini Test Effort description",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2026-04-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "audio",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "reasoning_options": [
+          {
+            "type": "effort",
+            "values": [
+              "minimal",
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        ],
+        "cost": {
+          "input": 0.5,
+          "output": 3
+        }
+      },
+      "gemini-test-budget": {
+        "id": "gemini-test-budget",
+        "name": "Gemini Test Budget",
+        "description": "Gemini Test Budget description",
+        "reasoning": true,
+        "tool_call": true,
+        "release_date": "2025-06-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "reasoning_options": [
+          {
+            "type": "toggle"
+          },
+          {
+            "type": "budget_tokens",
+            "min": 512,
+            "max": 12000
+          }
+        ],
+        "cost": {
+          "input": 0.1,
+          "output": 0.4
+        }
+      },
+      "gemini-test-beta": {
+        "id": "gemini-test-beta",
+        "name": "Gemini Test Beta",
+        "description": "Gemini Test Beta description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2026-05-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "status": "beta"
+      },
+      "gemini-test-image-out": {
+        "id": "gemini-test-image-out",
+        "name": "Gemini Test Image Out",
+        "description": "Gemini Test Image Out description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2026-05-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text",
+            "image"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "cost": {
+          "input": 1,
+          "output": 30
+        }
+      },
+      "gemini-test-live": {
+        "id": "gemini-test-live",
+        "name": "Gemini Test Live",
+        "description": "Gemini Test Live description",
+        "reasoning": false,
+        "tool_call": true,
+        "release_date": "2026-05-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "type": "realtime",
+        "cost": {
+          "input": 1,
+          "output": 3
+        }
+      },
+      "gemini-test-embedding": {
+        "id": "gemini-test-embedding",
+        "name": "Gemini Test Embedding",
+        "description": "Gemini Test Embedding description",
+        "reasoning": false,
+        "tool_call": false,
+        "release_date": "2025-05-01",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "limit": {
+          "context": 200000,
+          "output": 64000
+        },
+        "type": "embedding",
+        "cost": {
+          "input": 0.1,
+          "output": 0
+        }
+      }
+    }
+  },
+  "other-provider": {
+    "id": "other-provider",
+    "name": "Ignored",
+    "models": {
+      "broken": {
+        "no": "id"
+      }
+    }
+  }
+}

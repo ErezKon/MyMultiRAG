@@ -52,6 +52,31 @@ textarea {
     padding-block: 8px;
 }
 
+.files {
+    margin-block-end: 8px;
+}
+
+// The first button takes the place of the text's indent.
+.attach,
+.web-search {
+    flex: none;
+    color: var(--mat-sys-on-surface-variant);
+
+    &:first-of-type {
+        margin-inline-start: -10px;
+    }
+
+    & + & {
+        margin-inline-start: -8px;
+    }
+}
+
+.web-search[aria-pressed='true'] {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+    border-radius: 50%;
+}
+
 .send {
     color: var(--mat-sys-primary);
 }

@@ -35,6 +35,14 @@ export const FILE_TYPES: Readonly<Record<string, FileTypeInfo>> = {
 /** Accepted extensions (lower-case, with dot), as exposed by `GET /api/config/public`. */
 export const acceptedExtensions: readonly string[] = Object.keys(FILE_TYPES);
 
+/** File types that can be attached to an open chat: the ones providers take as model input. */
+export const CHAT_ATTACHMENT_TYPES: Readonly<Record<string, FileTypeInfo>> = Object.fromEntries(
+    ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.pdf'].map((ext) => [ext, FILE_TYPES[ext]]),
+);
+
+/** Attachment extensions, as exposed by `GET /api/config/public`. */
+export const chatAttachmentExtensions: readonly string[] = Object.keys(CHAT_ATTACHMENT_TYPES);
+
 /**
  * Google-native Drive types and what they are exported to (A6):
  * Docs → `.docx`, Sheets → `.xlsx`, Slides → `.pdf`.
@@ -54,18 +62,18 @@ export function extensionOf(fileName: string): string {
 }
 
 /** Allow-list entry for `fileName`, or `null` when its extension is not supported. */
-export function fileTypeFor(fileName: string): (FileTypeInfo & { ext: string }) | null {
+export function fileTypeFor(fileName: string, types = FILE_TYPES): (FileTypeInfo & { ext: string }) | null {
     const ext = extensionOf(fileName);
-    const info = Object.hasOwn(FILE_TYPES, ext) ? FILE_TYPES[ext] : undefined;
+    const info = Object.hasOwn(types, ext) ? types[ext] : undefined;
     return info ? { ...info, ext } : null;
 }
 
 /** The 415 error used whenever a file type is not on the allow-list. */
-export function unsupportedTypeError(fileName: string): AppError {
+export function unsupportedTypeError(fileName: string, accepted = acceptedExtensions): AppError {
     return new AppError(
         415,
         'UNSUPPORTED_FILE_TYPE',
-        `Unsupported file type: "${fileName}". Accepted: ${acceptedExtensions.join(', ')}`,
+        `Unsupported file type: "${fileName}". Accepted: ${accepted.join(', ')}`,
     );
 }
 
@@ -78,6 +86,13 @@ export function assertSupported(fileName: string): { ext: string; kind: FileKind
     const info = fileTypeFor(fileName);
     if (!info) throw unsupportedTypeError(fileName);
     return { ext: info.ext, kind: info.kind, mimeType: info.mimeTypes[0] };
+}
+
+/** Like {@link assertSupported}, for a file attached to an open chat. */
+export function assertChatAttachment(fileName: string): { ext: string; mimeType: string } {
+    const info = fileTypeFor(fileName, CHAT_ATTACHMENT_TYPES);
+    if (!info) throw unsupportedTypeError(fileName, chatAttachmentExtensions);
+    return { ext: info.ext, mimeType: info.mimeTypes[0] };
 }
 
 /** `Content-Type` header for serving a stored file (text types get an explicit UTF-8 charset). */

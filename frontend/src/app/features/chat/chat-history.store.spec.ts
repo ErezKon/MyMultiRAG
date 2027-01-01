@@ -6,7 +6,7 @@ import { NotifyService } from '../../core/notify/notify.service';
 import { provideRouter } from '@angular/router';
 import { ChatHistoryStore, HISTORY_LIMIT, SEARCH_DEBOUNCE_MS } from './chat-history.store';
 
-const row = (id: string, agentId = 'a1', lastMessageAt = '2026-12-20T10:00:00.000Z'): ConversationSummary => ({
+const row = (id: string, agentId: string | null = 'a1', lastMessageAt = '2026-12-20T10:00:00.000Z'): ConversationSummary => ({
     _id: id, agentId, agentName: 'House', model: 'm', title: `T ${id}`, lastMessageAt,
 });
 
@@ -65,6 +65,8 @@ describe('ChatHistoryStore', () => {
         expectList(`agentId=a1&limit=${HISTORY_LIMIT}`).flush([]);
         store.setAgent('a2');
         expectList(`agentId=a2&limit=${HISTORY_LIMIT}`).flush([]);
+        store.setAgent(null); // open chat
+        expectList(`agentId=none&limit=${HISTORY_LIMIT}`).flush([]);
         store.setOnlyAgent(false);
         expectList(`limit=${HISTORY_LIMIT}`).flush([]);
     });
@@ -108,5 +110,10 @@ describe('ChatHistoryStore', () => {
         expect(store.items()).toEqual([]);
         store.upsert(row('mine', 'a1'));
         expect(store.items().map((c) => c._id)).toEqual(['mine']);
+        store.setAgent(null);
+        expectList(`agentId=none&limit=${HISTORY_LIMIT}`).flush([]);
+        store.upsert(row('mine', 'a1'));
+        store.upsert(row('open', null));
+        expect(store.items().map((c) => c._id)).toEqual(['open']);
     });
 });

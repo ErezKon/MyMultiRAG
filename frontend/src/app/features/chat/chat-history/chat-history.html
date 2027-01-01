@@ -20,10 +20,10 @@
     <mat-checkbox
         class="only-agent"
         [checked]="store.onlyAgent()"
-        [disabled]="!store.agentId()"
+        [disabled]="store.agentId() === undefined"
         (change)="store.setOnlyAgent($event.checked)"
     >
-        Only this agent
+        {{ store.agentId() === null ? 'Only open chats' : 'Only this agent' }}
     </mat-checkbox>
 </div>
 
@@ -48,7 +48,7 @@
                 <a class="link" [routerLink]="['/chat', item._id]" (click)="opened.emit()" [attr.aria-current]="item._id === activeId() ? 'page' : null">
                     <span class="title" dir="auto">{{ item.title }}</span>
                     <span class="meta">
-                        <span class="agent" dir="auto">{{ item.agentName }}</span>
+                        <span class="agent" dir="auto">{{ item.agentId === null ? 'Open chat' : item.agentName }}</span>
                         · {{ when(item) }}
                     </span>
                     @if (store.searching() && item.snippet) {

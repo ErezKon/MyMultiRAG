@@ -1,45 +1,86 @@
 import path from 'node:path';
 import { HumanMessage } from '@langchain/core/messages';
-import { contentToText, selectVisionModel, transcribeImage, VISION_PROMPT } from '../src/ingestion/vision';
+import { config } from '../src/config';
+import { contentToText, getVisionModel, resetVisionModel, selectVisionModel, transcribeImage, VISION_PROMPT } from '../src/ingestion/vision';
+import { onModelsChanged, setModelSnapshot } from '../src/llm/catalog/catalog.service';
+import { bareRecord, type ModelRecord, type ProviderId } from '../src/llm/model-registry';
+import { modelRecord, providerInfo } from './helpers';
 
-const base = {
-    VISION_MODEL: undefined as string | undefined,
-    OPENAI_API_KEY: undefined as string | undefined,
-    OPENAI_MODELS: ['gpt-a', 'gpt-b'],
-    ANTHROPIC_API_KEY: undefined as string | undefined,
-    ANTHROPIC_MODELS: ['claude-sonnet-5-5', 'claude-haiku-5-5'],
-    GOOGLE_API_KEY: undefined as string | undefined,
-    GEMINI_MODELS: ['gemini-a'],
-    DEFAULT_MODEL: undefined as string | undefined,
-};
+const KEYS = ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GOOGLE_API_KEY', 'VISION_MODEL'] as const;
+
+/** A model that accepts images, with the given input + output price (`null` = unknown). */
+const eye = (provider: ProviderId, id: string, price: number | null, overrides: Partial<ModelRecord> = {}): ModelRecord =>
+    modelRecord(provider, id, {
+        input: { image: true, pdf: false },
+        pricing: price === null ? null : { input: price / 4, output: (price * 3) / 4 },
+        ...overrides,
+    });
+
+afterEach(() => {
+    for (const key of KEYS) config[key] = undefined;
+    setModelSnapshot([], null);
+});
 
 describe('selectVisionModel', () => {
-    it('returns null without any provider key', () => {
-        expect(selectVisionModel(base)).toBeNull();
+    const openai = providerInfo('openai', [eye('openai', 'gpt-a', 8), eye('openai', 'gpt-b', 2)]);
+    const anthropic = providerInfo('anthropic', [eye('anthropic', 'claude-a', 30), eye('anthropic', 'claude-b', 6)]);
+    const google = providerInfo('google', [eye('google', 'gemini-a', 10), eye('google', 'gemini-b', 4)]);
+
+    it('returns null without any model', () => {
+        expect(selectVisionModel()).toBeNull();
     });
 
-    it('prefers Gemini → Anthropic → OpenAI, using the first id of that provider', () => {
-        const all = { ...base, OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'k', GOOGLE_API_KEY: 'k' };
-        expect(selectVisionModel(all)).toEqual({ provider: 'google', id: 'gemini-a' });
-        expect(selectVisionModel({ ...all, GOOGLE_API_KEY: undefined })).toEqual({ provider: 'anthropic', id: 'claude-sonnet-5-5' });
-        expect(selectVisionModel({ ...base, OPENAI_API_KEY: 'k' })).toEqual({ provider: 'openai', id: 'gpt-a' });
+    it('prefers Gemini → Anthropic → OpenAI, using the cheapest model of that provider', () => {
+        setModelSnapshot([openai, anthropic, google]);
+        expect(selectVisionModel()).toMatchObject({ provider: 'google', id: 'gemini-b' });
+        setModelSnapshot([openai, anthropic]);
+        expect(selectVisionModel()).toMatchObject({ provider: 'anthropic', id: 'claude-b' });
+        setModelSnapshot([openai]);
+        expect(selectVisionModel()).toMatchObject({ provider: 'openai', id: 'gpt-b' });
     });
 
-    it('skips a provider whose key is set but whose list is empty', () => {
-        expect(selectVisionModel({ ...base, GOOGLE_API_KEY: 'k', GEMINI_MODELS: [], OPENAI_API_KEY: 'k' })).toEqual({ provider: 'openai', id: 'gpt-a' });
+    it('ignores deprecated and text-only models, and uses an unpriced one only as a last resort', () => {
+        const old = eye('google', 'gemini-old', 0, { status: 'deprecated' });
+        const textOnly = eye('google', 'gemini-text', 0, { input: { image: false, pdf: false } });
+        const unpriced = eye('google', 'gemini-unpriced', null);
+        setModelSnapshot([providerInfo('google', [unpriced, old, textOnly, eye('google', 'gemini-a', 10)])]);
+        expect(selectVisionModel()).toMatchObject({ id: 'gemini-a' });
+        setModelSnapshot([providerInfo('google', [old, textOnly, unpriced])]);
+        expect(selectVisionModel()).toMatchObject({ id: 'gemini-unpriced' });
+        setModelSnapshot([openai, providerInfo('google', [old, textOnly])]);
+        expect(selectVisionModel()).toMatchObject({ provider: 'openai' });
     });
 
-    it('VISION_MODEL=none disables vision', () => {
-        expect(selectVisionModel({ ...base, VISION_MODEL: 'none', GOOGLE_API_KEY: 'k' })).toBeNull();
-        expect(selectVisionModel({ ...base, VISION_MODEL: 'NONE', GOOGLE_API_KEY: 'k' })).toBeNull();
+    it.each(['none', 'NONE'])('VISION_MODEL=%s disables vision', (value) => {
+        setModelSnapshot([google]);
+        config.VISION_MODEL = value;
+        expect(selectVisionModel()).toBeNull();
     });
 
-    it('VISION_MODEL picks a listed id, or an unlisted id by name when that provider has a key', () => {
-        const keys = { ...base, OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'k', GOOGLE_API_KEY: 'k' };
-        expect(selectVisionModel({ ...keys, VISION_MODEL: 'claude-haiku-5-5' })).toEqual({ provider: 'anthropic', id: 'claude-haiku-5-5' });
-        expect(selectVisionModel({ ...keys, VISION_MODEL: 'gemini-other' })).toEqual({ provider: 'google', id: 'gemini-other' });
-        expect(selectVisionModel({ ...keys, VISION_MODEL: 'some-vlm' })).toEqual({ provider: 'openai', id: 'some-vlm' });
-        expect(selectVisionModel({ ...base, VISION_MODEL: 'claude-x' })).toBeNull();
+    it('VISION_MODEL picks an offered id, or another id by name when that provider has a key', () => {
+        setModelSnapshot([openai, anthropic, google]);
+        config.VISION_MODEL = 'claude-a';
+        expect(selectVisionModel()).toMatchObject({ provider: 'anthropic', id: 'claude-a' });
+        config.VISION_MODEL = 'claude-x';
+        expect(selectVisionModel()).toBeNull();
+        for (const key of KEYS) config[key] = 'k';
+        config.VISION_MODEL = 'gemini-other';
+        expect(selectVisionModel()).toEqual(bareRecord('google', 'gemini-other'));
+        config.VISION_MODEL = 'some-vlm';
+        expect(selectVisionModel()).toEqual(bareRecord('openai', 'some-vlm'));
+    });
+
+    it('getVisionModel keeps its choice until resetVisionModel', () => {
+        resetVisionModel();
+        expect(getVisionModel()).toBeNull();
+        config.ANTHROPIC_API_KEY = 'k';
+        const unsubscribe = onModelsChanged(resetVisionModel);
+        setModelSnapshot([anthropic]);
+        expect(getVisionModel()?.info).toMatchObject({ id: 'claude-b' });
+        unsubscribe();
+        setModelSnapshot([]);
+        expect(getVisionModel()?.info).toMatchObject({ id: 'claude-b' });
+        resetVisionModel();
     });
 });
 
@@ -75,5 +116,10 @@ describe('contentToText', () => {
         expect(contentToText('abc')).toBe('abc');
         expect(contentToText([{ type: 'text', text: 'a' }, { type: 'image_url' }, { type: 'text', text: 'b' }])).toBe('ab');
         expect(contentToText(undefined)).toBe('');
+    });
+
+    it('ignores reasoning: thinking blocks and Gemini thoughts', () => {
+        const thought = { type: 'text', text: 'let me think', thought: true };
+        expect(contentToText([{ type: 'thinking', thinking: 'hm' }, thought, { type: 'text', text: 'answer', thoughtSignature: 's' }])).toBe('answer');
     });
 });

@@ -43,6 +43,11 @@ export const routes: Routes = [
                 title: 'Agent · MyMultiRAG',
                 loadComponent: () => import('./features/agents/agent-edit-page/agent-edit-page').then((m) => m.AgentEditPage),
             },
+            {
+                path: 'models',
+                title: 'Models · MyMultiRAG',
+                loadComponent: () => import('./features/models/models-page/models-page').then((m) => m.ModelsPage),
+            },
         ],
     },
     { path: '**', redirectTo: 'chat' },

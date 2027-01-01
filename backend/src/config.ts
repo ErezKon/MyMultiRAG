@@ -47,17 +47,33 @@ const EnvSchema = z
 
         OPENAI_API_KEY: optionalString(),
         OPENAI_BASE_URL: optionalUrl(),
-        OPENAI_MODELS: csvList(),
+        /** `auto` = Responses API unless `OPENAI_BASE_URL` is set (see `usesResponsesApi`). */
+        OPENAI_USE_RESPONSES_API: z.preprocess(blankToUndefined, z.enum(['auto', 'true', 'false']).default('auto')),
         ANTHROPIC_API_KEY: optionalString(),
         ANTHROPIC_BASE_URL: optionalUrl(),
-        ANTHROPIC_MODELS: csvList('claude-sonnet-5-5,claude-opus-5-5,claude-haiku-5-5'),
         GOOGLE_API_KEY: optionalString(),
-        GEMINI_MODELS: csvList(),
         DEFAULT_MODEL: optionalString(),
+        MODELS_REFRESH_HOURS: int(24),
+        MODELS_FETCH_TIMEOUT_MS: int(20_000),
+        MODEL_CATALOG_URL: z.preprocess(blankToUndefined, z.url().default('https://models.dev/api.json')),
+        /** Model id patterns to hide (`*` = any characters). */
+        MODELS_EXCLUDE: csvList(),
+        /** `provider:id` entries to offer although the catalog does not know them. */
+        MODELS_INCLUDE: csvList().refine((list) => list.every((x) => /^(openai|anthropic|google):\S+$/.test(x)), {
+            message: 'every entry must look like provider:id (provider: openai, anthropic or google)',
+        }),
         LLM_MAX_OUTPUT_TOKENS: int(8192),
+        /** Output cap used instead when a reasoning level is active. */
+        LLM_MAX_OUTPUT_TOKENS_REASONING: int(32_000),
         LLM_REQUEST_TIMEOUT_MS: int(120_000),
         AGENT_MAX_STEPS: int(12),
         CHAT_HISTORY_MAX_MESSAGES: int(20, 0),
+        /** Open-chat attachments: per file, per message, and re-sent with the history per request. */
+        CHAT_ATTACHMENT_MAX_MB: int(10),
+        CHAT_ATTACHMENTS_MAX_FILES: int(5),
+        CHAT_ATTACHMENTS_HISTORY_MAX_MB: int(20, 0),
+        /** Web searches per answer in an open chat (Anthropic only; the others have no such limit). */
+        WEB_SEARCH_MAX_USES: int(5),
 
         GOOGLE_CLIENT_ID: requiredString(),
         GOOGLE_PICKER_API_KEY: optionalString(),
@@ -69,6 +85,8 @@ const EnvSchema = z
                 .transform((s) => [...new Set(s.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean))])
                 .refine((list) => list.length > 0, 'must contain at least one email'),
         ),
+        /** Owner given to agents created before agents had owners; unset = first `ALLOWED_EMAILS` entry. */
+        LEGACY_AGENTS_OWNER: z.preprocess(blankToUndefined, z.string().trim().toLowerCase().optional()),
 
         SESSION_SECRET: z.preprocess(
             blankToUndefined,
@@ -99,6 +117,9 @@ const EnvSchema = z
     });
 
 type ParsedEnv = z.infer<typeof EnvSchema>;
+
+/** Name of every variable the backend reads (a test compares them with `.env.example`). */
+export const ENV_KEYS: readonly string[] = Object.keys(EnvSchema.shape);
 
 /** Fully resolved, typed configuration. */
 export interface AppConfig extends Omit<ParsedEnv, 'MONGODB_URI' | 'ALLOWED_EMAILS'> {

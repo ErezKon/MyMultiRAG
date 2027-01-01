@@ -14,3 +14,7 @@ process.env.COOKIE_SECURE = 'false';
 process.env.UPLOAD_DIR = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'rag-uploads-'));
 process.env.MAX_UPLOAD_MB = '1';
 process.env.MAX_FILES_PER_UPLOAD = '3';
+process.env.CHAT_ATTACHMENT_MAX_MB = '1';
+process.env.CHAT_ATTACHMENTS_MAX_FILES = '2';
+process.env.CHAT_ATTACHMENTS_HISTORY_MAX_MB = '1';
+process.env.WEB_SEARCH_MAX_USES = '3';

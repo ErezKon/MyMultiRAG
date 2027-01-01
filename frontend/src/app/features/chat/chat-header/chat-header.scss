@@ -14,12 +14,18 @@
     max-width: 260px;
 }
 
-.count {
-    color: var(--mat-sys-on-surface-variant);
+.model {
+    flex-basis: 180px;
+    max-width: 320px;
 }
 
-.no-provider {
-    color: var(--mat-sys-error);
+.reasoning {
+    flex: 0 1 130px;
+    min-width: 0;
+}
+
+.count {
+    color: var(--mat-sys-on-surface-variant);
 }
 
 .spacer {

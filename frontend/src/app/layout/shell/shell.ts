@@ -64,6 +64,7 @@ export class Shell {
     protected readonly links: readonly NavLink[] = [
         { path: '/chat', label: 'Chat', icon: 'chat' },
         { path: '/agents', label: 'Agents', icon: 'smart_toy' },
+        { path: '/models', label: 'Models', icon: 'memory' },
     ];
 
     protected initials(): string {

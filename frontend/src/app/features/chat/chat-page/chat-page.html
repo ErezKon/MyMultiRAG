@@ -16,9 +16,12 @@
             [providers]="models()?.providers ?? null"
             [agentId]="selectedAgentId()"
             [model]="selectedModel()"
+            [reasoningLevels]="selectedModelInfo()?.reasoning?.levels ?? []"
+            [reasoning]="selectedReasoning()"
             [showHistoryToggle]="narrow()"
             (agentChange)="onAgentChange($event)"
             (modelChange)="onModelChange($event)"
+            (reasoningChange)="onReasoningChange($event)"
             (newChat)="newChat()"
             (toggleHistory)="historyOpen.set(!historyOpen())"
         />
@@ -46,7 +49,9 @@
                 <app-message-list
                     class="fill"
                     [messages]="session.messages()"
-                    [agentId]="session.conversation()?.agentId ?? selectedAgentId()"
+                    [agentId]="session.conversation()?.agentId ?? selectedAgentId() ?? null"
+                    [conversationId]="session.conversation()?._id ?? null"
+                    [modelLabels]="modelLabels()"
                     [toolStatus]="session.toolStatus()"
                     (retry)="retry($event)"
                 >
@@ -54,6 +59,11 @@
                         <div class="welcome">
                             @if (loadFailed()) {
                                 <p>Could not load agents or models. Reload the page to try again.</p>
+                            } @else if (openChat()) {
+                                @if (selectedModelInfo(); as model) {
+                                    <h2 dir="auto">{{ model.label }}</h2>
+                                    <p class="muted">Chat with the model directly. Attach images or PDFs, or turn on web search.</p>
+                                }
                             } @else if (selectedAgent(); as a) {
                                 <h2 dir="auto">{{ a.name }}</h2>
                                 @if (a.description) {
@@ -73,6 +83,13 @@
             [disabledReason]="disabledReason()"
             [warning]="noReadyFiles()"
             [placeholder]="placeholder()"
+            [attachmentsAllowed]="attachmentsAllowed()"
+            [extensions]="config()?.chatAttachmentExtensions ?? []"
+            [maxFiles]="config()?.chatAttachmentsMaxFiles ?? 0"
+            [maxMb]="config()?.chatAttachmentMaxMb ?? 0"
+            [webSearchAvailable]="webSearchAvailable()"
+            [webSearch]="selectedWebSearch()"
+            (webSearchChange)="onWebSearchChange($event)"
             (send)="send($event)"
             (stop)="session.stop()"
         />

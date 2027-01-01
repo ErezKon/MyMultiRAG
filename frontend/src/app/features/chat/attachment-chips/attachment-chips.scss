@@ -1,0 +1,75 @@
+:host {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: 34px;
+    padding-inline: 8px 12px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 17px;
+    background: var(--mat-sys-surface);
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-label-medium);
+    text-decoration: none;
+
+    > mat-icon {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+    }
+
+    &.stored:hover,
+    &.stored:focus-visible {
+        background: var(--mat-sys-secondary-container);
+    }
+}
+
+.name {
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.size {
+    flex: none;
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.remove {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin-inline-end: -8px;
+
+    mat-icon {
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+        line-height: 18px;
+    }
+}
+
+// A fixed height: the list does not jump when the image arrives.
+.thumbnail img {
+    display: block;
+    height: 160px;
+    max-width: 100%;
+    min-width: 48px;
+    object-fit: cover;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 12px;
+    background: var(--mat-sys-surface-container);
+}

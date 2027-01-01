@@ -9,7 +9,7 @@ import { ChunkModel } from '../src/db/models/chunk.model';
 import { FileContentModel } from '../src/db/models/file-content.model';
 import * as storage from '../src/files/storage.service';
 import { ingestQueue } from '../src/ingestion/queue';
-import { sessionCookie } from './helpers';
+import { OTHER_USER, sessionCookie } from './helpers';
 import { connectTestDb, describeWithMongo, disconnectTestDb } from './mongo';
 
 // Phase 3: the real queue would now parse + embed uploaded files. These are API tests only, so the
@@ -152,6 +152,31 @@ describeWithMongo('files API (real MongoDB)', () => {
         const missing = await request(app).delete(`/api/agents/${agentId}/files/${new Types.ObjectId()}`).set('Cookie', cookie);
         expect(missing.status).toBe(404);
         expect(missing.body.error.code).toBe('FILE_NOT_FOUND');
+    });
+
+    it('another user gets 404 on every file route, and nothing changes', async () => {
+        const agentId = await newAgent('Private files');
+        const res = await upload(agentId).attach('files', Buffer.from('secret'), 's.txt');
+        const fileId = String(res.body.files[0]._id);
+        enqueue.mockClear();
+        const fetchSpy = jest.spyOn(globalThis, 'fetch');
+        const other = sessionCookie(OTHER_USER);
+        const base = `/api/agents/${agentId}/files`;
+
+        const attempts = [
+            await request(app).post(base).set('Cookie', other).attach('files', Buffer.from('x'), 'x.txt'),
+            await request(app).post(`${base}/drive`).set('Cookie', other).send({ accessToken: 't', files: [{ id: 'a', name: 'a.txt', mimeType: 'text/plain' }] }),
+            await request(app).delete(`${base}/${fileId}`).set('Cookie', other),
+            await request(app).post(`${base}/${fileId}/reindex`).set('Cookie', other),
+            await request(app).get(`${base}/${fileId}/download`).set('Cookie', other),
+        ];
+
+        expect(attempts.map((r) => [r.status, r.body.error?.code])).toEqual(Array(5).fill([404, 'AGENT_NOT_FOUND']));
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(enqueue).not.toHaveBeenCalled();
+        expect(tmpCount()).toBe(0);
+        expect(fs.readdirSync(storage.agentDir(agentId))).toEqual([`${fileId}.txt`]);
+        expect((await AgentModel.findById(agentId))?.files.map((f) => f._id.toHexString())).toEqual([fileId]);
     });
 
     it('DELETE file removes the bytes, extracted text and chunks', async () => {

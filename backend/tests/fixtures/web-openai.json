@@ -1,0 +1,22 @@
+{
+    "content": [
+        {
+            "type": "text",
+            "text": "The latest stable Node.js release is **v26.15.1 (LTS)**. ([nodejs.org](https://nodejs.org/en/download?utm_source=openai)) The v27 line is currently available only as an alpha release.",
+            "index": 0,
+            "annotations": [
+                {
+                    "type": "citation",
+                    "source": "url_citation",
+                    "url": "https://nodejs.org/en/download?utm_source=openai",
+                    "title": "Node.js — Download Node.js®",
+                    "startIndex": 57,
+                    "endIndex": 121
+                }
+            ]
+        }
+    ],
+    "response_metadata": {
+        "model_provider": "openai"
+    }
+}

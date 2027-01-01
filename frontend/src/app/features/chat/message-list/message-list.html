@@ -3,6 +3,8 @@
         <app-chat-message
             [message]="m"
             [agentId]="agentId()"
+            [conversationId]="conversationId()"
+            [modelLabels]="modelLabels()"
             [toolStatus]="last ? toolStatus() : null"
             (retry)="retry.emit($event)"
         />

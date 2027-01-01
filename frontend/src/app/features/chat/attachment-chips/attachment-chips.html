@@ -1,0 +1,25 @@
+@for (file of files(); track file) {
+    <span class="chip pending">
+        <mat-icon aria-hidden="true">{{ icon(file.name) }}</mat-icon>
+        <span class="name" dir="auto">{{ file.name }}</span>
+        <span class="size">{{ formatBytes(file.size) }}</span>
+        @if (removable()) {
+            <button mat-icon-button type="button" class="remove" [attr.aria-label]="'Remove ' + file.name" (click)="remove.emit(file)">
+                <mat-icon>close</mat-icon>
+            </button>
+        }
+    </span>
+}
+@for (a of attachments(); track a._id) {
+    @if (isImage(a)) {
+        <a class="thumbnail" [attr.href]="url(a)" target="_blank" rel="noopener">
+            <img [attr.src]="url(a)" [alt]="a.name" [title]="a.name" dir="auto" />
+        </a>
+    } @else {
+        <a class="chip stored" [attr.href]="url(a)" target="_blank" rel="noopener">
+            <mat-icon aria-hidden="true">{{ icon(a.name) }}</mat-icon>
+            <span class="name" dir="auto">{{ a.name }}</span>
+            <span class="size">{{ formatBytes(a.size) }}</span>
+        </a>
+    }
+}

@@ -78,7 +78,7 @@ export function citedNumbers(answer: string): Set<number> {
 }
 
 /** The public shape stored on the message and sent in the `sources` SSE event. */
-export type PublicSource = Omit<CollectedSource, 'retrieved'>;
+export type PublicSource = Omit<CollectedSource, 'retrieved'> & { kind: 'file' };
 
 /**
  * Sources to attach to an answer: those whose `[n]` appears in the answer (ordered by `n`). When
@@ -87,5 +87,5 @@ export type PublicSource = Omit<CollectedSource, 'retrieved'>;
 export function selectSources(answer: string, sources: CollectedSource[], max = 8): PublicSource[] {
     const cited = citedNumbers(answer);
     const chosen = cited.size > 0 ? sources.filter((s) => cited.has(s.n)) : sources.filter((s) => s.retrieved).slice(0, max);
-    return chosen.map(({ retrieved: _r, ...rest }) => rest);
+    return chosen.map(({ retrieved: _r, ...rest }) => ({ ...rest, kind: 'file' }));
 }

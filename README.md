@@ -3,7 +3,8 @@
 A self-hosted, multi-agent RAG chat in the style of Gemini *Gems*. You create named **agents**
 (e.g. *House*, *Car*, *Portfolio*). Each agent has its own system prompt and its own set of source
 documents. In the chat you pick an agent and a model, then ask questions in English or Hebrew.
-Answers come from that agent's documents, with numbered citations that link to the source files.
+Answers come from that agent's documents, with numbered citations that link to the source files. There
+is also an **open chat**: a plain conversation with any offered model, without documents.
 
 Runs on one server with Docker Compose: MongoDB, a Node/Express + LangChain backend and an Angular
 frontend behind nginx, published through an existing Caddy reverse proxy at
@@ -11,7 +12,8 @@ frontend behind nginx, published through an existing Caddy reverse proxy at
 
 ## Features
 
-- **Agents**: name, description and system prompt (Hebrew or English); every allowed user shares them.
+- **Agents**: name, description and system prompt (Hebrew or English). Each user has their own
+  agents; nobody else can see or use them.
 - **Documents**: PDF (text and scanned), DOCX, XLSX/XLS/CSV, TXT/MD and images (PNG/JPG/WEBP/GIF).
   Add them by upload (drag and drop, several at once) or by import from **Google Drive**
   (Picker, `drive.file` scope). Docs, Sheets and Slides are exported to DOCX, XLSX and PDF.
@@ -23,15 +25,24 @@ frontend behind nginx, published through an existing Caddy reverse proxy at
 - **Agentic retrieval**: the model calls read-only tools (`search_documents`, `list_documents`,
   `read_document`). Search is hybrid: vector + keyword, fused with RRF. Small agents get their full
   text inlined in the prompt.
+- **Open chat**: choose *Open chat* instead of an agent to talk to the model directly.
+  - Attach images (PNG/JPG/WEBP/GIF) and PDFs, if the model accepts them.
+  - Turn on the provider's **web search**; the pages used are listed as links under the answer.
 - **Models**: OpenAI (or any OpenAI-compatible gateway), Anthropic and Google Gemini. A provider
-  shows up only when its key is set. You can switch models per conversation.
+  shows up only when its key is set. There is no model list to maintain:
+  - The offered models are fetched live, at startup and once a day. Only models that support tool
+    calling are offered.
+  - The *Models* page lists prices, limits and capabilities, with a *Refresh now* button.
+  - You can switch models per conversation and search them by name.
+- **Reasoning level**: where a model offers levels (for example *Low* to *Max*), choose one in the chat
+  header. *Default* leaves it to the model.
 - **Chat UI**:
   - Answers stream token by token, with a tool status line ("Searching documents…").
   - Source chips and `[n]` citation links; *Stop* in the middle of an answer; *Retry* after an error.
-  - Conversation history grouped by date, full-text search (Hebrew and English), rename and delete.
+  - Conversation history grouped by date, filter by agent, full-text search (Hebrew and English), rename and delete.
   - Right-to-left layout for Hebrew everywhere (`dir="auto"`); light and dark themes.
 - **Access control**: Google sign-in. Only the emails in `ALLOWED_EMAILS` get in, and each user
-  sees only their own conversations.
+  sees only their own agents, documents and conversations.
 
 ## Architecture
 
@@ -58,6 +69,7 @@ flowchart LR
     be -. "./backend/data/uploads<br/>./backend/data/models" .- disk[(host disk)]
     db -. "./db/data" .- disk
     be -- "HTTPS" --> llm["OpenAI · Anthropic · Gemini APIs"]
+    be -- "HTTPS (tool support, prices)" --> catalog["models.dev<br/>public model catalog"]
     be -- "HTTPS (Drive import)" --> gdrive["Google Drive API"]
     browser -. "sign-in + Picker" .-> google["Google Identity / Picker"]
 ```
@@ -66,6 +78,9 @@ flowchart LR
   the backend, so there is no CORS and no backend URL in the bundle.
 - Only `rag-frontend` joins the `proxy` network. MongoDB and the backend publish no ports. The
   frontend also binds `127.0.0.1:5240` for local debugging.
+- The backend asks each provider which models exist and joins the answer with the public catalog at
+  <https://models.dev>. That request carries no key and no user data. The last good list is stored in
+  MongoDB, so an outage there does not affect the chat.
 
 More detail: [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md),
 [db/README.md](db/README.md).
@@ -80,9 +95,9 @@ More detail: [backend/README.md](backend/README.md), [frontend/README.md](fronte
   about 800 MB.
 - Host Node.js is **not** needed: every Node tool runs in a container (`./scripts/node.sh`).
 
-> **This server only:** `~/.docker` is root-owned, so `docker-compose build` fails with
-> `…/.docker/buildx/instances: permission denied`. Either run `sudo chown -R erez:erez ~/.docker` once,
-> or prefix build commands with `DOCKER_CONFIG=/tmp/rag-docker-config` (create it with `mkdir -p`).
+> **If `docker-compose build` fails** with `…/.docker/buildx/instances: permission denied`, `~/.docker` belongs
+> to root. Run `sudo chown -R "$USER": ~/.docker` once, or use the prefix `DOCKER_CONFIG=/tmp/rag-docker-config`
+> (create it with `mkdir -p`) as in the commands below. On this server it is fixed; the prefix is optional.
 
 ## Setup
 
@@ -127,11 +142,28 @@ Fill in at least the following. Every variable is described in `backend/.env.exa
 | `SESSION_SECRET` | ≥ 32 random characters (`openssl rand -hex 32`). |
 | `GOOGLE_CLIENT_ID` | From step (a)4. |
 | `ALLOWED_EMAILS` | Comma-separated Google accounts allowed to sign in. |
+| `LEGACY_AGENTS_OWNER` | Optional. Only for upgrades: the account that gets agents created before agents were per-user. Empty = the first `ALLOWED_EMAILS` entry. |
 | `GOOGLE_PICKER_API_KEY`, `GOOGLE_APP_ID` | From steps (a)5 and (a)6. Leave either empty to hide Google Drive import. |
-| `OPENAI_API_KEY` + `OPENAI_MODELS` | Optional. The model list holds ids exactly as the provider expects them, comma-separated. A provider is shown only when **both** its key and its list are set. |
-| `ANTHROPIC_API_KEY` (+ `ANTHROPIC_MODELS`) | Optional. The default list is `claude-sonnet-5-5,claude-opus-5-5,claude-haiku-5-5`. |
-| `GOOGLE_API_KEY` + `GEMINI_MODELS` | Optional (Gemini). |
-| `DEFAULT_MODEL` | Optional. The preselected model; it must be in one of the lists. |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY` | Optional. A provider is shown when its key is set. Its models are fetched automatically, at startup and once a day (`GOOGLE_API_KEY` is the Gemini key). |
+| `DEFAULT_MODEL` | Optional. The preselected model, if it is offered. |
+| `MODELS_EXCLUDE` | Optional. Model id patterns to hide, e.g. `*-healthcare,gpt-4o*`. |
+
+These have working defaults; change them only when you need to:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MODELS_INCLUDE` | empty | `provider:id` entries to offer although the catalog does not know them, e.g. models of a gateway. |
+| `MODELS_REFRESH_HOURS` | `24` | How often the model list is refreshed. |
+| `MODELS_FETCH_TIMEOUT_MS` | `20000` | Timeout of each request for the model list. |
+| `MODEL_CATALOG_URL` | `https://models.dev/api.json` | Public catalog with tool support and prices. |
+| `OPENAI_USE_RESPONSES_API` | `auto` | `auto` = on, except with `OPENAI_BASE_URL`. `true` / `false` force it. |
+| `LLM_MAX_OUTPUT_TOKENS_REASONING` | `32000` | Output cap when a reasoning level is chosen (reasoning counts as output). |
+| `CHAT_ATTACHMENT_MAX_MB` | `10` | Size limit per attachment in an open chat. |
+| `CHAT_ATTACHMENTS_MAX_FILES` | `5` | Attachments per message. |
+| `CHAT_ATTACHMENTS_HISTORY_MAX_MB` | `20` | Earlier attachments sent to the model again with each question. Lower it to save tokens. |
+| `WEB_SEARCH_MAX_USES` | `5` | Web searches per answer (Anthropic only). |
+
+`OPENAI_MODELS`, `ANTHROPIC_MODELS` and `GEMINI_MODELS` from older versions are ignored; delete them.
 
 `COOKIE_SECURE` must stay `true` behind HTTPS. Set it to `false` only to sign in over plain
 `http://localhost:5240`.
@@ -176,7 +208,8 @@ Open `https://rag.erezserver.uk` and sign in with an allowed account. Then:
 
 1. Create an agent and upload documents.
 2. Wait for every file to show `ready`.
-3. Open *Chat* and ask a question.
+3. Open *Chat*, choose the agent and a model, and ask a question. For a chat without documents,
+   choose *Open chat*.
 
 ## Day-2 operations
 
@@ -192,7 +225,8 @@ Open `https://rag.erezserver.uk` and sign in with an allowed account. Then:
 **Backups.** Two things matter:
 
 - the database;
-- the original files in `backend/data/uploads/`.
+- the files in `backend/data/uploads/`: the documents of each agent in `<agentId>/`, and the
+  attachments of open chats in `chat-<conversationId>/`. Neither can be rebuilt from the database.
 
 `backend/data/models/` is only a download cache. Take a consistent database dump with `mongodump`
 (see [db/README.md](db/README.md)) rather than copying `db/data` while MongoDB is running.
@@ -206,7 +240,15 @@ tar czf rag-uploads-$(date +%F).tgz -C backend/data uploads
 
 | Symptom | Cause and fix |
 |---|---|
-| A model or provider is not listed | A provider appears only when its API key **and** its model list are both set. The model drop-down lists exactly what `GET /api/models` returns. Ids must match the provider's ids exactly. After editing `.env`, run `docker-compose up -d`. |
+| "The … request was rejected; try another model or reasoning level" | The provider answered 400. The exact reason is in `docker-compose logs rag-backend`. For an OpenAI-compatible gateway check `OPENAI_USE_RESPONSES_API` (backend README). |
+| A model or provider is not listed | Look at the *Models* page (`/models`) and click *Refresh now*. A provider appears only when its API key is set. A model appears only when the provider lists it for your key **and** the public catalog knows it as a tool-calling chat model; `MODELS_EXCLUDE` hides models and `MODELS_INCLUDE=provider:id` forces one in. Look for `[models]` lines in `docker-compose logs rag-backend`: a failed refresh keeps the previous list. After editing `.env`, run `docker-compose up -d`. |
+| "No model is available" | No provider key is set, or the first refresh failed. Check the keys in `backend/.env` and the `[models]` lines in the log, then click *Refresh now* on the *Models* page. The backend retries by itself after 15 minutes. |
+| A listed model always fails | Providers keep listing models they no longer serve to every account (seen with `gemini-2.5-*`: "no longer available to new users" in the log). Hide them with `MODELS_EXCLUDE`. |
+| An attachment is rejected | Only images and PDFs, up to `CHAT_ATTACHMENT_MAX_MB` each and `CHAT_ATTACHMENTS_MAX_FILES` per message. The model must accept the type (*Accepts* on the *Models* page). Damaged and password-protected PDFs are refused. |
+| No *attach* or *web search* button | Both exist only in *Open chat*, and only for a model that supports them. OpenAI models have web search only through the Responses API, so not with `OPENAI_BASE_URL` unless `OPENAI_USE_RESPONSES_API=true`. |
+| Web search is on, but there are no links | The model decides whether to search, and some models answer without naming a page. Ask for sources, or try another model. |
+| Agents are missing after an upgrade | Agents are private to one account. Those created before that went to `LEGACY_AGENTS_OWNER` (default: the first `ALLOWED_EMAILS` entry); sign in with that account. |
+| `docker run` fails with `failed to unshare remaining namespaces: No space left on device` | The host is out of PID namespaces, not of disk space. **Do not rebuild the stack in this state:** the running container would stop and the new one might not start. A container that restarts all the time is a likely cause; `docker ps` shows it. |
 | Answer fails with "The … API key was rejected" | The key is wrong or revoked. The real provider error is in `docker-compose logs rag-backend`; the browser never sees it. |
 | File stuck in `processing` | Files are ingested one at a time, so a large scanned PDF (OCR of many pages) can take minutes. Watch `docker-compose logs -f rag-backend` for `[ingest]` lines. A restart resumes unfinished files. Use *Re-index* on the file to retry. |
 | File in `error` | Hover the status chip for the reason: corrupt PDF, no text found, and so on. Fix the file and upload it again. |
@@ -222,6 +264,13 @@ tar czf rag-uploads-$(date +%F).tgz -C backend/data uploads
 
 ## Limitations
 
+- No credit balance or spending is shown: the providers do not expose it to normal API keys. Check
+  their own consoles.
+- Prices come from the public catalog and are for information only. Web searches and tiered prices are not included.
+- Attachments and web search work only in open chat, not in agent chats.
+- Attachments are sent to the provider again with each question (up to
+  `CHAT_ATTACHMENTS_HISTORY_MAX_MB`), and every time they cost input tokens.
+- Agents cannot be shared between users. API keys are server-wide: all users spend from the same keys.
 - Legacy `.doc` and `.ppt` files are not supported. Convert them to DOCX or PDF, or import the Google
   Docs/Slides version from Drive.
 - Embeddings live in MongoDB and similarity is computed in Node. That is fine for personal scale
@@ -237,6 +286,6 @@ backend/             Express + LangChain API, ingestion, RAG engine   → backen
 frontend/            Angular 21 app + nginx config                     → frontend/README.md
 db/                  MongoDB data dir (git-ignored) + notes            → db/README.md
 scripts/             node.sh (Node tooling in Docker), backend-test.sh, generate-fixtures.sh
-Plans/               implementation plans and per-phase reports
+Plans/               one folder per plan: specification, phases, reports, open issues
 AI_Context.md        conventions for AI coding sessions
 ```

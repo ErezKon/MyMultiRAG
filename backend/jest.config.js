@@ -10,6 +10,9 @@ module.exports = {
     testPathIgnorePatterns: ['/tests/fixtures/'],
     transform: {
         '^.+\\.tsx?$': ['ts-jest', { tsconfig: { module: 'commonjs', moduleResolution: 'node10' } }],
+        // ESM-only dependencies of @langchain/google; everything else in node_modules stays untransformed.
+        'node_modules/(eventsource-parser|jose)/.+\\.js$': ['ts-jest', { tsconfig: { module: 'commonjs', moduleResolution: 'node10', allowJs: true }, diagnostics: false }],
     },
+    transformIgnorePatterns: ['/node_modules/(?!(eventsource-parser|jose)/)'],
     collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts', '!src/index.ts'],
 };

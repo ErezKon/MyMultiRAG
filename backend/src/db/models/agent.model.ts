@@ -23,6 +23,8 @@ export interface AgentFile {
 
 export interface Agent {
     _id: Types.ObjectId;
+    /** Lower-cased Google email of the only user who can see and use this agent. */
+    ownerEmail: string;
     name: string;
     description: string;
     systemPrompt: string;
@@ -53,7 +55,8 @@ const AgentFileSchema = new Schema<AgentFile>(
 
 const AgentSchema = new Schema<Agent>(
     {
-        name: { type: String, required: true, trim: true, minlength: 1, maxlength: 80, unique: true },
+        ownerEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
+        name: { type: String, required: true, trim: true, minlength: 1, maxlength: 80 },
         description: { type: String, default: '', trim: true },
         systemPrompt: { type: String, default: '', maxlength: 20_000 },
         files: { type: [AgentFileSchema], default: [] },
@@ -61,5 +64,8 @@ const AgentSchema = new Schema<Agent>(
     // `__v` is internal; keep it out of API responses.
     { timestamps: true, toJSON: { versionKey: false } },
 );
+
+// Names are unique per owner.
+AgentSchema.index({ ownerEmail: 1, name: 1 }, { unique: true });
 
 export const AgentModel = model<Agent>('Agent', AgentSchema);

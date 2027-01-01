@@ -76,6 +76,7 @@ describeWithMongo('processFile (DB)', () => {
         const fileId = new Types.ObjectId();
         const ext = path.extname(name).toLowerCase();
         const agent = await AgentModel.create({
+            ownerEmail: 'allowed@example.com',
             name: `agent-${fileId.toHexString()}`,
             files: [{ _id: fileId, originalName: name, ext, mimeType: 'x/y', size: 1, source: 'upload', status }],
         });
@@ -185,6 +186,7 @@ describeWithMongo('processFile (DB)', () => {
         await AgentModel.deleteMany({});
         const ids = [new Types.ObjectId(), new Types.ObjectId(), new Types.ObjectId()];
         const agent = await AgentModel.create({
+            ownerEmail: 'allowed@example.com',
             name: 'recovery',
             files: ids.map((_id, i) => ({ _id, originalName: `f${i}.md`, ext: '.md', mimeType: 'text/markdown', size: 1, source: 'upload', status: ['pending', 'processing', 'ready'][i] })),
         });

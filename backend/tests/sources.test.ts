@@ -45,7 +45,7 @@ describe('selectSources', () => {
     it('returns only the cited sources, ordered by n, ignoring unknown numbers', () => {
         const picked = selectSources('See [3] and [1]; also [99].', collector.all());
         expect(picked.map((s) => s.n)).toEqual([1, 3]);
-        expect(picked[0]).toEqual({ n: 1, fileId: 'f'.repeat(24), fileName: 'r0.pdf', label: 'Page 1', snippet: 'text of r0' });
+        expect(picked[0]).toEqual({ n: 1, kind: 'file', fileId: 'f'.repeat(24), fileName: 'r0.pdf', label: 'Page 1', snippet: 'text of r0' });
         expect('retrieved' in picked[0]).toBe(false);
     });
 

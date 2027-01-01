@@ -11,6 +11,7 @@ import { AgentFiles } from './agent-files';
 const CONFIG: PublicConfig = {
     googleClientId: 'c', googlePickerApiKey: 'k', googleAppId: '1', driveEnabled: false,
     maxUploadMb: 1, maxFilesPerUpload: 20, acceptedExtensions: ['.pdf', '.txt'],
+    chatAttachmentMaxMb: 10, chatAttachmentsMaxFiles: 5, chatAttachmentExtensions: ['.png', '.pdf'],
 };
 
 function fileRow(id: string, name: string): AgentFile {

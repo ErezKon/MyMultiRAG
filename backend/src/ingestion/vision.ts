@@ -1,10 +1,11 @@
 import fs from 'node:fs/promises';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import { HumanMessage } from '@langchain/core/messages';
-import { config, type AppConfig } from '../config';
+import { config } from '../config';
+import { providerApiKey } from '../llm/catalog/provider-lists';
 import { createChatModel } from '../llm/llm-provider';
 import { contentToText } from '../llm/message-content';
-import { findModel, listProviders, type ProviderId, type ResolvedModel } from '../llm/model-registry';
+import { bareRecord, findModel, listProviders, type ModelRecord, type ProviderId, type ResolvedModel } from '../llm/model-registry';
 import { getLogger } from '../utils/logger';
 
 const log = getLogger('[vision]');
@@ -16,59 +17,44 @@ export const VISION_PROMPT =
     'Transcribe all text exactly, keeping the original language (Hebrew/English) and table structure as Markdown; ' +
     'then add one short paragraph describing non-text content. Output only the transcription and description.';
 
-type VisionConfig = Pick<
-    AppConfig,
-    | 'VISION_MODEL'
-    | 'OPENAI_API_KEY'
-    | 'OPENAI_MODELS'
-    | 'ANTHROPIC_API_KEY'
-    | 'ANTHROPIC_MODELS'
-    | 'GOOGLE_API_KEY'
-    | 'GEMINI_MODELS'
-    | 'DEFAULT_MODEL'
->;
-
-const KEY_OF: Record<ProviderId, keyof VisionConfig> = {
-    openai: 'OPENAI_API_KEY',
-    anthropic: 'ANTHROPIC_API_KEY',
-    google: 'GOOGLE_API_KEY',
-};
-
-/** Provider of an explicitly configured `VISION_MODEL` that is not in any model list (by name). */
+/** Provider of an explicitly configured `VISION_MODEL` that is not an offered model (by name). */
 function providerByName(id: string): ProviderId {
     if (/claude/i.test(id)) return 'anthropic';
     if (/gemini/i.test(id)) return 'google';
     return 'openai';
 }
 
+/** Price used for ranking; a model without a known price comes last. */
+const priceOf = (m: ModelRecord): number => (m.pricing ? m.pricing.input + m.pricing.output : Infinity);
+
 /**
- * Choose the vision model (pure, for tests):
+ * Choose the vision model from the current model snapshot:
  * - `VISION_MODEL=none` → `null` (Tesseract only);
- * - `VISION_MODEL=<id>` → that id: its provider from the model lists, else guessed from the name
+ * - `VISION_MODEL=<id>` → that id: its provider from the offered models, else guessed from the name
  *   (`claude`→Anthropic, `gemini`→Google, otherwise OpenAI); `null` if that provider has no key;
- * - unset → the first id of the first available provider in the order Gemini → Anthropic → OpenAI;
- *   `null` when no provider is available.
+ * - unset → the cheapest non-deprecated model that accepts images, of the first available provider
+ *   in the order Gemini → Anthropic → OpenAI that has one; `null` when there is none.
  */
-export function selectVisionModel(cfg: VisionConfig = config): ResolvedModel | null {
-    const wanted = cfg.VISION_MODEL?.trim();
-    if (wanted && wanted.toLowerCase() === 'none') return null;
+export function selectVisionModel(): ModelRecord | null {
+    const wanted = config.VISION_MODEL;
+    if (wanted?.toLowerCase() === 'none') return null;
     if (wanted) {
-        const listed = findModel(wanted, cfg);
+        const listed = findModel(wanted);
         if (listed) return listed;
         const provider = providerByName(wanted);
-        return cfg[KEY_OF[provider]] ? { provider, id: wanted } : null;
+        return providerApiKey(provider) ? bareRecord(provider, wanted) : null;
     }
-    const available = listProviders(cfg);
     for (const id of ['google', 'anthropic', 'openai'] as const) {
-        const p = available.find((x) => x.id === id);
-        if (p) return { provider: p.id, id: p.models[0].id };
+        const models = listProviders().find((p) => p.id === id)?.models ?? [];
+        const usable = models.filter((m) => m.status !== 'deprecated' && m.input.image);
+        if (usable.length) return usable.reduce((best, m) => (priceOf(m) < priceOf(best) ? m : best));
     }
     return null;
 }
 
 let cached: { model: BaseChatModel; info: ResolvedModel } | null | undefined;
 
-/** The process-wide vision chat model (created once), or `null` when vision is disabled. */
+/** The process-wide vision chat model (created once per model list), or `null` when vision is disabled. */
 export function getVisionModel(): { model: BaseChatModel; info: ResolvedModel } | null {
     if (cached === undefined) {
         const info = selectVisionModel();
@@ -78,14 +64,14 @@ export function getVisionModel(): { model: BaseChatModel; info: ResolvedModel } 
     return cached;
 }
 
-/** Reset the cached model (tests). */
+/** Forget the chosen model, so the next use picks again (the model list changed; tests). */
 export function resetVisionModel(): void {
     cached = undefined;
 }
 
 /**
  * Transcribe an image with the vision model: one `HumanMessage` with the prompt and an
- * `image_url` data-URL part (accepted by ChatOpenAI, ChatAnthropic and ChatGoogleGenerativeAI).
+ * `image_url` data-URL part (accepted by ChatOpenAI, ChatAnthropic and ChatGoogle).
  * @returns the transcription, or `null` when vision is disabled
  * @throws whatever the provider throws (the caller falls back to Tesseract)
  */

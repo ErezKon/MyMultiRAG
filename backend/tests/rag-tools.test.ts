@@ -38,6 +38,7 @@ describeWithMongo('RAG tools + system prompt (real MongoDB)', () => {
         pdfId = pdf.toHexString();
         pendingId = pending.toHexString();
         const agent = await AgentModel.create({
+            ownerEmail: 'allowed@example.com',
             name: 'Car',
             systemPrompt: 'Car helper',
             files: [

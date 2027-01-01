@@ -1,73 +1,63 @@
-import { config, type AppConfig } from '../config';
+import { config } from '../config';
 import { AppError } from '../utils/errors';
+import { getSnapshot } from './catalog/catalog.service';
+import type { ModelRecord, ProviderId, ProviderInfo } from './catalog/types';
 
 /**
- * Which chat models the UI may offer, built from config: a provider is listed only when its API
- * key is set **and** its model list is non-empty. Only ids from these lists are ever passed to a
- * provider (never arbitrary client strings).
+ * Which chat models the UI may offer: lookups in the current model snapshot (see
+ * `catalog/catalog.service.ts`). Only ids from the snapshot are ever passed to a provider (never
+ * arbitrary client strings).
  */
-export type ProviderId = 'openai' | 'anthropic' | 'google';
-
-export interface ModelInfo {
-    id: string;
-    label: string;
-}
-
-export interface ProviderInfo {
-    id: ProviderId;
-    label: string;
-    models: ModelInfo[];
-}
+export { PROVIDER_LABELS } from './catalog/types';
+export type { ModelRecord, ProviderId, ProviderInfo } from './catalog/types';
 
 /** A model id together with the provider that serves it. */
-export interface ResolvedModel {
-    provider: ProviderId;
-    id: string;
+export type ResolvedModel = Pick<ModelRecord, 'provider' | 'id'>;
+
+/** A minimal record for an id that is not offered (e.g. an explicit `VISION_MODEL`): everything else unknown. */
+export function bareRecord(provider: ProviderId, id: string): ModelRecord {
+    return {
+        id,
+        provider,
+        label: id,
+        description: '',
+        status: 'active',
+        releaseDate: null,
+        contextWindow: null,
+        maxOutputTokens: null,
+        pricing: null,
+        reasoning: null,
+        input: { image: false, pdf: false },
+        webSearch: false,
+    };
 }
 
-type RegistryConfig = Pick<
-    AppConfig,
-    'OPENAI_API_KEY' | 'OPENAI_MODELS' | 'ANTHROPIC_API_KEY' | 'ANTHROPIC_MODELS' | 'GOOGLE_API_KEY' | 'GEMINI_MODELS' | 'DEFAULT_MODEL'
->;
-
-/** Display names of the providers. */
-export const PROVIDER_LABELS: Record<ProviderId, string> = { openai: 'OpenAI', anthropic: 'Anthropic', google: 'Google Gemini' };
-
-const toModels = (ids: string[]): ModelInfo[] => ids.map((id) => ({ id, label: id }));
-
-/**
- * Available providers, in UI order (OpenAI, Anthropic, Google).
- * @param cfg configuration (defaults to the process config; tests pass their own)
- */
-export function listProviders(cfg: RegistryConfig = config): ProviderInfo[] {
-    const all: Array<{ id: ProviderId; label: string; key?: string; ids: string[] }> = [
-        { id: 'openai', label: PROVIDER_LABELS.openai, key: cfg.OPENAI_API_KEY, ids: cfg.OPENAI_MODELS },
-        { id: 'anthropic', label: PROVIDER_LABELS.anthropic, key: cfg.ANTHROPIC_API_KEY, ids: cfg.ANTHROPIC_MODELS },
-        { id: 'google', label: PROVIDER_LABELS.google, key: cfg.GOOGLE_API_KEY, ids: cfg.GEMINI_MODELS },
-    ];
-    return all.filter((p) => Boolean(p.key) && p.ids.length > 0).map((p) => ({ id: p.id, label: p.label, models: toModels(p.ids) }));
+/** Available providers with their models, in UI order (OpenAI, Anthropic, Google). */
+export function listProviders(): ProviderInfo[] {
+    return getSnapshot().providers;
 }
 
 /** Look up a model id in the available providers; `null` when it is not offered. */
-export function findModel(id: string, cfg: RegistryConfig = config): ResolvedModel | null {
-    for (const p of listProviders(cfg)) {
-        if (p.models.some((m) => m.id === id)) return { provider: p.id, id };
+export function findModel(id: string): ModelRecord | null {
+    for (const p of listProviders()) {
+        const found = p.models.find((m) => m.id === id);
+        if (found) return found;
     }
     return null;
 }
 
 /**
  * Resolve a client-supplied model id.
- * @throws AppError 400 `MODEL_NOT_AVAILABLE` when the id is not in any available provider's list.
+ * @throws AppError 400 `MODEL_NOT_AVAILABLE` when no available provider offers the id.
  */
-export function resolveModel(id: string, cfg: RegistryConfig = config): ResolvedModel {
-    const found = findModel(id, cfg);
+export function resolveModel(id: string): ModelRecord {
+    const found = findModel(id);
     if (!found) throw new AppError(400, 'MODEL_NOT_AVAILABLE', `Model "${id}" is not available`);
     return found;
 }
 
 /** `DEFAULT_MODEL` when it is available, else the first available model, else `null`. */
-export function defaultModel(cfg: RegistryConfig = config): string | null {
-    if (cfg.DEFAULT_MODEL && findModel(cfg.DEFAULT_MODEL, cfg)) return cfg.DEFAULT_MODEL;
-    return listProviders(cfg)[0]?.models[0]?.id ?? null;
+export function defaultModel(): string | null {
+    if (config.DEFAULT_MODEL && findModel(config.DEFAULT_MODEL)) return config.DEFAULT_MODEL;
+    return listProviders()[0]?.models[0]?.id ?? null;
 }

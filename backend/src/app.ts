@@ -4,11 +4,12 @@ import helmet from 'helmet';
 import { agentsRouter } from './agents/agents.routes';
 import { requireAuth } from './auth/auth.middleware';
 import { authRouter } from './auth/auth.routes';
+import { attachmentsRouter } from './chat/attachments.routes';
 import { chatRouter } from './chat/chat.routes';
 import { conversationsRouter } from './chat/conversations.routes';
 import { config } from './config';
 import { mongoState } from './db/connect';
-import { acceptedExtensions } from './files/file-types';
+import { acceptedExtensions, chatAttachmentExtensions } from './files/file-types';
 import { filesRouter } from './files/files.routes';
 import { getEmbeddingStatus } from './ingestion/embeddings';
 import { modelsRouter } from './llm/models.routes';
@@ -31,6 +32,9 @@ function publicRouter(): Router {
             maxUploadMb: config.MAX_UPLOAD_MB,
             maxFilesPerUpload: config.MAX_FILES_PER_UPLOAD,
             acceptedExtensions: [...acceptedExtensions],
+            chatAttachmentMaxMb: config.CHAT_ATTACHMENT_MAX_MB,
+            chatAttachmentsMaxFiles: config.CHAT_ATTACHMENTS_MAX_FILES,
+            chatAttachmentExtensions: [...chatAttachmentExtensions],
         });
     });
 
@@ -57,6 +61,7 @@ export function createApp(): Express {
     app.use('/api/models', modelsRouter());
     app.use('/api/agents/:id/files', filesRouter());
     app.use('/api/agents', agentsRouter());
+    app.use('/api/conversations/:id/attachments', attachmentsRouter());
     app.use('/api/conversations', chatRouter());
     app.use('/api/conversations', conversationsRouter());
 

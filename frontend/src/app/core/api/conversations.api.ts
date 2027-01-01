@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type {
+    Attachment,
     Conversation,
     ConversationDetail,
     ConversationListQuery,
@@ -19,7 +20,7 @@ import type { RequestOptions } from './agents.api';
 export class ConversationsApi {
     private readonly http = inject(HttpClient);
 
-    /** The caller's conversations, newest first. */
+    /** The caller's conversations, newest first; `agentId: 'none'` lists the open chats. */
     list(query: ConversationListQuery = {}): Observable<ConversationSummary[]> {
         let params = new HttpParams();
         if (query.agentId) params = params.set('agentId', query.agentId);
@@ -42,6 +43,27 @@ export class ConversationsApi {
 
     delete(id: string): Observable<void> {
         return this.http.delete<void>(`/api/conversations/${encodeURIComponent(id)}`);
+    }
+
+    /** Upload files to an open chat; they are sent with a message by their ids. */
+    uploadAttachments(conversationId: string, files: readonly File[], options: RequestOptions = {}): Observable<Attachment[]> {
+        const form = new FormData();
+        for (const file of files) form.append('files', file, file.name);
+        return this.http.post<Attachment[]>(this.attachmentsUrl(conversationId), form, options);
+    }
+
+    /** Delete an attachment that was not sent yet. */
+    deleteAttachment(conversationId: string, id: string): Observable<void> {
+        return this.http.delete<void>(`${this.attachmentsUrl(conversationId)}/${encodeURIComponent(id)}`);
+    }
+
+    /** URL of the file itself (shown inline by the browser). */
+    attachmentUrl(conversationId: string, id: string): string {
+        return `${this.attachmentsUrl(conversationId)}/${encodeURIComponent(id)}/download`;
+    }
+
+    private attachmentsUrl(conversationId: string): string {
+        return `/api/conversations/${encodeURIComponent(conversationId)}/attachments`;
     }
 
     /** URL for the chat stream (used by the chat feature's `fetch`). */

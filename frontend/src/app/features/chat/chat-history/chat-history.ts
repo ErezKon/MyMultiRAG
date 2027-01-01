@@ -21,7 +21,7 @@ const CLOCK_MS = 60_000;
 /**
  * History panel: search box (debounced → `?search=`), optional "only this agent" filter, and the
  * conversations grouped Today / Yesterday / Previous 7 days / Older. Each row shows the title,
- * agent and relative time (plus the match snippet when searching) and has Rename / Delete.
+ * agent (or "Open chat") and relative time (plus the match snippet when searching) and has Rename / Delete.
  */
 @Component({
     selector: 'app-chat-history',

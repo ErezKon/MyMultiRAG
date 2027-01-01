@@ -1,0 +1,60 @@
+<mat-form-field class="field" subscriptSizing="dynamic">
+    <mat-label>Model</mat-label>
+    <input
+        #box
+        matInput
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        [formControl]="control"
+        [matAutocomplete]="auto"
+        (input)="onTyped()"
+    />
+    <mat-icon matSuffix aria-hidden="true">arrow_drop_down</mat-icon>
+    <mat-autocomplete
+        #auto="matAutocomplete"
+        class="model-picker-panel"
+        panelWidth="min(480px, 94vw)"
+        [displayWith]="display"
+        [autoActiveFirstOption]="!!query()"
+        hideSingleSelectionIndicator
+        (opened)="onOpened()"
+        (closed)="onClosed()"
+        (optionSelected)="onSelected($event.option.value)"
+    >
+        @for (provider of groups(); track provider.id) {
+            <mat-optgroup [label]="provider.label">
+                @for (m of provider.models; track m.id) {
+                    <mat-option [value]="m.id" [class.current]="m.id === model()">
+                        <span class="line">
+                            <span class="label">{{ m.label }}</span>
+                            <span class="price" matTooltip="USD per 1M tokens: input / output">{{ price(m.pricing) }}</span>
+                        </span>
+                        <span class="line">
+                            <span class="id">{{ m.id }}</span>
+                            <span class="badges">
+                                @for (badge of badges(m); track badge) {
+                                    <span class="badge">{{ badge }}</span>
+                                }
+                                @if (m.status !== 'active') {
+                                    <span class="badge status" [class.deprecated]="m.status === 'deprecated'">
+                                        {{ m.status === 'beta' ? 'Beta' : 'Deprecated' }}
+                                    </span>
+                                }
+                            </span>
+                        </span>
+                    </mat-option>
+                }
+            </mat-optgroup>
+        } @empty {
+            @if (query()) {
+                <mat-option disabled>No model matches “{{ query() }}”.</mat-option>
+            }
+        }
+    </mat-autocomplete>
+    @if (noProviders()) {
+        <mat-hint class="no-provider">
+            No model is available. Check the provider API keys, then refresh on the Models page.
+        </mat-hint>
+    }
+</mat-form-field>

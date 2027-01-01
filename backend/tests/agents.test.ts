@@ -7,7 +7,7 @@ import { ConversationModel } from '../src/db/models/conversation.model';
 import { FileContentModel } from '../src/db/models/file-content.model';
 import { MessageModel } from '../src/db/models/message.model';
 import * as storage from '../src/files/storage.service';
-import { sessionCookie } from './helpers';
+import { OTHER_USER, sessionCookie } from './helpers';
 import { connectTestDb, describeWithMongo, disconnectTestDb } from './mongo';
 
 // Uploads in these tests would otherwise run the real ingestion queue (covered by ingest.test.ts).
@@ -68,6 +68,43 @@ describeWithMongo('agents API (real MongoDB)', () => {
         expect(rename.status).toBe(409);
         // Renaming an agent to its own name (different case) is fine.
         expect((await api.patch(`/api/agents/${a.body._id}`, { name: 'STOCKS' })).status).toBe(200);
+    });
+
+    it('agents are private: another user cannot list, read, change or delete them', async () => {
+        const otherCookie = sessionCookie(OTHER_USER);
+        const mine = await api.post('/api/agents', { name: 'Private' });
+        expect(mine.status).toBe(201);
+        const url = `/api/agents/${mine.body._id}`;
+
+        const list = await request(app).get('/api/agents').set('Cookie', otherCookie);
+        expect(list.status).toBe(200);
+        expect(list.body).toEqual([]);
+        const attempts = [
+            await request(app).get(url).set('Cookie', otherCookie),
+            await request(app).patch(url).set('Cookie', otherCookie).send({ name: 'Stolen' }),
+            await request(app).delete(url).set('Cookie', otherCookie),
+        ];
+        expect(attempts.map((r) => [r.status, r.body.error?.code])).toEqual(Array(3).fill([404, 'AGENT_NOT_FOUND']));
+        expect((await api.get(url)).body.name).toBe('Private');
+
+        // The owner comes from the session, never from the body.
+        expect((await api.post('/api/agents', { name: 'Forged', ownerEmail: OTHER_USER.email })).status).toBe(400);
+        expect((await api.patch(url, { ownerEmail: OTHER_USER.email })).status).toBe(400);
+    });
+
+    it('names are unique per user: two users can own the same name, one user cannot', async () => {
+        const otherCookie = sessionCookie(OTHER_USER);
+        const asOther = (body: object) => request(app).post('/api/agents').set('Cookie', otherCookie).send(body);
+        const mine = await api.post('/api/agents', { name: 'Same name' });
+        const theirs = await asOther({ name: 'Same name' });
+        expect([mine.status, theirs.status]).toEqual([201, 201]);
+        expect(theirs.body.ownerEmail).toBe(OTHER_USER.email);
+        const again = await asOther({ name: 'Same name' });
+        expect(again.status).toBe(409);
+        expect(again.body.error.code).toBe('DUPLICATE_NAME');
+
+        const list = await request(app).get('/api/agents').set('Cookie', otherCookie);
+        expect(list.body.map((a: { _id: string }) => a._id)).toEqual([theirs.body._id]);
     });
 
     it('validates bodies and ids', async () => {

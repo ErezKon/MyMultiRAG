@@ -8,5 +8,6 @@ coverage/
 !**/.env.example
 backend/data/
 db/data/
+db/backups/
 .DS_Store
 .vscode/

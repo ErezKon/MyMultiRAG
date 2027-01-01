@@ -24,8 +24,8 @@ export class ChatHistoryStore {
     /** The search term the current list was loaded for. */
     readonly search = signal('');
     readonly onlyAgent = signal(false);
-    /** The agent selected in the chat header (used by the "only this agent" filter). */
-    readonly agentId = signal<string | null>(null);
+    /** Selected in the chat header, for the "only this agent" filter: an agent, `null` = open chat, `undefined` = not known yet. */
+    readonly agentId = signal<string | null | undefined>(undefined);
     readonly searching = computed(() => this.search().length > 0);
 
     private readonly typed$ = new Subject<string>();
@@ -67,7 +67,7 @@ export class ChatHistoryStore {
         this.refresh();
     }
 
-    setAgent(agentId: string | null): void {
+    setAgent(agentId: string | null | undefined): void {
         if (agentId === this.agentId()) return;
         this.agentId.set(agentId);
         if (this.onlyAgent()) this.refresh();
@@ -103,7 +103,8 @@ export class ChatHistoryStore {
     }
 
     private fetch(): Observable<ConversationSummary[] | null> {
-        const agentId = this.onlyAgent() ? this.agentId() ?? undefined : undefined;
+        const selected = this.onlyAgent() ? this.agentId() : undefined;
+        const agentId = selected === null ? 'none' : selected;
         return this.api
             .list({ search: this.search() || undefined, agentId, limit: HISTORY_LIMIT })
             .pipe(catchError(() => of(null)));

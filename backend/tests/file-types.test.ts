@@ -1,5 +1,6 @@
 import {
     acceptedExtensions,
+    assertChatAttachment,
     assertSupported,
     cleanFileName,
     contentTypeFor,
@@ -26,6 +27,16 @@ describe('file-types (A6 allow-list)', () => {
         for (const name of ['a.doc', 'a.ppt', 'a.exe', 'noext', '.txt.', 'a.toString', 'a.constructor']) {
             expect(() => assertSupported(name)).toThrow(
                 expect.objectContaining({ status: 415, code: 'UNSUPPORTED_FILE_TYPE', message: expect.stringContaining('.pdf, .docx') }),
+            );
+        }
+    });
+
+    it('chat attachments are images and PDF only', () => {
+        expect(assertChatAttachment('Scan.PDF')).toEqual({ ext: '.pdf', mimeType: 'application/pdf' });
+        expect(assertChatAttachment('a.jpg')).toEqual({ ext: '.jpg', mimeType: 'image/jpeg' });
+        for (const name of ['a.txt', 'a.docx', 'noext', 'a.constructor']) {
+            expect(() => assertChatAttachment(name)).toThrow(
+                expect.objectContaining({ status: 415, code: 'UNSUPPORTED_FILE_TYPE', message: expect.stringMatching(/Accepted: \.png, \.jpg, \.jpeg, \.webp, \.gif, \.pdf$/) }),
             );
         }
     });

@@ -31,6 +31,12 @@ describe('MessageList', () => {
         expect(items[1].textContent).toContain('Searching documents: x');
     });
 
+    it('passes the model labels down', () => {
+        fixture.componentRef.setInput('modelLabels', new Map([['m1', 'Model One']]));
+        show([{ ...msg('1', 'assistant', 'a'), model: 'm1' }]);
+        expect(host.querySelector('.model')?.textContent).toBe('Model One');
+    });
+
     it('follows new text while at the bottom', () => {
         show([msg('1', 'user', 'q')]);
         expect(host.scrollTop).toBe(2000);

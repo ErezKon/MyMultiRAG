@@ -74,6 +74,18 @@ describe('ChatHistory', () => {
         expect(first.querySelector('a')?.getAttribute('href')).toBe('/chat/c1');
     });
 
+    it('an open chat says "Open chat" where the agent name is; the filter then lists the open chats', () => {
+        load([row('c1', 'Joke', HOUR / 2, { agentId: null, agentName: '' })]);
+        expect(el.querySelector('.meta .agent')?.textContent).toBe('Open chat');
+        store.setAgent(null);
+        fixture.detectChanges();
+        expect(el.querySelector('mat-checkbox')?.textContent).toContain('Only open chats');
+        (el.querySelector('mat-checkbox input') as HTMLInputElement).click();
+        const req = http.expectOne((r) => r.url === '/api/conversations');
+        expect(req.request.params.get('agentId')).toBe('none');
+        req.flush([]);
+    });
+
     it('highlights the open conversation', () => {
         load([row('c1', 'A', HOUR / 2), row('c2', 'B', HOUR)]);
         fixture.componentRef.setInput('activeId', 'c2');
@@ -102,7 +114,7 @@ describe('ChatHistory', () => {
         expect(snippet?.getAttribute('dir')).toBe('auto');
     });
 
-    it('"Only this agent" is disabled without an agent and filters when checked', () => {
+    it('"Only this agent" is disabled until the selection is known and filters when checked', () => {
         const checkbox = () => el.querySelector('mat-checkbox input') as HTMLInputElement;
         expect(checkbox().disabled).toBe(true);
         store.setAgent('a1');
